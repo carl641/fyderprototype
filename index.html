@@ -8,6 +8,9 @@
   <link rel="preload" href="assets/fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/barlow-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
+  <script src="js/governance.js" defer></script>
+  <script src="js/scenes.js" defer></script>
+  <noscript><style>.gov-controls, .flow { display: none; }</style></noscript>
 </head>
 <body>
 <div class="page">
@@ -33,6 +36,124 @@
   </header>
 
   <main>
+
+    <!-- Animated scene: work, team and AI, before and after Fyder.
+         js/governance.js moves the cards; the pieces they stop at are here. -->
+    <section class="gov" id="governance" data-mode="before" aria-labelledby="gov-title">
+      <svg class="icon-set" aria-hidden="true" width="0" height="0">
+        <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M12 8v5M12 16v.1"/></symbol>
+        <symbol id="i-coins" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .8-3 2.2 0 3 6 1.5 6 4.5 0 1.5-1.3 2.3-3 2.3-1.4 0-2.5-.6-3.2-1.6M12 5.5v13"/></symbol>
+        <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M9 11h6M9 15h6"/></symbol>
+        <symbol id="i-list" viewBox="0 0 24 24"><path d="M6 4h12v17H6z"/><path d="M9.5 2.5h5v3h-5zM9 11h6M9 15h4"/></symbol>
+        <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M13 7l4 4"/></symbol>
+        <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16M7 16v-5M12 16V5M17 16V9"/></symbol>
+        <symbol id="i-compare" viewBox="0 0 24 24"><path d="M4 8h15l-4-4M20 16H5l4 4"/></symbol>
+        <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14"/></symbol>
+        <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21c-4-5-6-8-6-11a6 6 0 0 1 12 0c0 3-2 6-6 11z"/><circle cx="12" cy="10" r="2"/></symbol>
+        <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l3-8h10l3 8v6H4zM4 13h5l1 3h4l1-3h5"/></symbol>
+        <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 2.5-6.5 6.5-6.5s6.5 2.5 6.5 6.5M15.5 5a3.5 3.5 0 0 1 0 6.5M18 14c2.3 1 3.5 3 3.5 6"/></symbol>
+        <symbol id="i-spark" viewBox="0 0 24 24"><path d="M11 4c.8 5 2.5 7 7.5 8-5 1-6.7 3-7.5 8-.8-5-2.5-7-7.5-8 5-1 6.7-3 7.5-8zM19 3v4M17 5h4"/></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+        <symbol id="i-cross" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+        <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/></symbol>
+        <symbol id="i-stamp" viewBox="0 0 24 24"><path d="M9.5 13C10 10 8 9 8 6.5a4 4 0 0 1 8 0C16 9 14 10 14.5 13H19v4H5v-4zM5 21h14"/></symbol>
+        <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17v.1"/></symbol>
+        <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol>
+        <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4zM8 10h8"/></symbol>
+        <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v3"/></symbol>
+        <symbol id="face-chen" viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#DDE1E3"/><path d="M8 48c0-11 7-16 16-16s16 5 16 16z" fill="#51606B"/><path d="M20 27h8v7a4 4 0 0 1-8 0z" fill="#D9A884"/><circle cx="24" cy="20" r="8.5" fill="#E8BC9A"/><path d="M15 21c-1-9 4-12.5 9-12.5S34 12 33 21c-1.5-4-4-6-9-6s-7.5 2-9 6z" fill="#2B2522"/></symbol>
+        <symbol id="face-okafor" viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#E7E1D6"/><path d="M8 48c0-11 7-16 16-16s16 5 16 16z" fill="#14171A"/><path d="M20 27h8v7a4 4 0 0 1-8 0z" fill="#6E4630"/><circle cx="24" cy="13.5" r="8.5" fill="#1E1815"/><circle cx="24" cy="20" r="8.5" fill="#8A5A3E"/><path d="M15.5 19c1-5 4.5-7 8.5-7s7.5 2 8.5 7c-3-2-5.5-3-8.5-3s-5.5 1-8.5 3z" fill="#1E1815"/></symbol>
+        <symbol id="face-rivera" viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#DDE1E3"/><path d="M14 20c0-9 5-12 10-12s10 3 10 12v13H14z" fill="#6B3F26"/><path d="M8 48c0-11 7-16 16-16s16 5 16 16z" fill="#8B979F"/><path d="M20 27h8v7a4 4 0 0 1-8 0z" fill="#CF9C78"/><circle cx="24" cy="20.5" r="8" fill="#DEAE8B"/><path d="M16 19c0-6 4-8 8-8s8 2 8 8c-4 0-7-1.5-9-4-1.5 2.5-4 4-7 4z" fill="#6B3F26"/></symbol>
+        <symbol id="face-patel" viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#E7E1D6"/><path d="M8 48c0-11 7-16 16-16s16 5 16 16z" fill="#3E4A52"/><path d="M20 27h8v7a4 4 0 0 1-8 0z" fill="#A87350"/><circle cx="24" cy="20" r="8.5" fill="#BD8762"/><path d="M15.5 18c0-7 4-9.5 9-9.5 6 0 8.5 3.5 8 9.5-2-3-4-4-8-4s-7 1-9 4z" fill="#16120F"/><path d="M15.7 22c.5 5 4 8 8.3 8s7.8-3 8.3-8c-2 3-4.5 3.5-8.3 3.5S17.7 25 15.7 22z" fill="#16120F"/></symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24"><path d="M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+        <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></symbol>
+        <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></symbol>
+        <symbol id="i-server" viewBox="0 0 24 24"><path d="M4 4h16v7H4zM4 13h16v7H4zM8 7.5v.1M8 16.5v.1"/></symbol>
+      </svg>
+      <div class="wrap">
+        <h2 class="gov-title" id="gov-title">
+          <span class="swap"><span class="is-before">Without Governance,</span><span class="is-after">With FYDER,</span></span>
+          <span class="gov-line">AI is an <span class="swap"><span class="is-before gov-bad">Untrackable Liability</span><span class="is-after">Invaluable Asset</span></span></span>
+        </h2>
+        <div class="gov-controls">
+          <button class="btn gov-pause" type="button">Pause</button>
+          <button class="btn gov-switch" type="button">IMPLEMENT FYDER</button>
+        </div>
+        <p class="visually-hidden" role="status" id="gov-status">Illustration: work piles up faster than the team can finish it. Some people paste company data into unapproved AI tools, the data leaks, and some finished work has errors.</p>
+
+        <div class="scene" aria-hidden="true">
+          <div class="network"><span>Your network</span></div>
+
+          <div class="zone zone-work">
+            <p class="zone-head"><svg class="icon"><use href="#i-inbox"/></svg><b>WORK</b><span data-count="work"></span></p>
+            <div class="pile" data-pile="work"></div>
+          </div>
+
+          <div class="zone zone-team">
+            <p class="zone-head"><svg class="icon"><use href="#i-people"/></svg><b>TEAM</b><span class="swap"><span class="is-before">Slow, and on their own</span><span class="is-after">Reads and approves in stages</span></span></p>
+            <div class="team">
+              <div class="person">
+                <div class="person-head">
+                  <svg class="face"><use href="#face-chen"/></svg>
+                  <div><b>M. Chen</b><span class="swap"><span class="is-before">By hand</span><span class="is-after">Reader</span></span></div>
+                </div>
+                <div class="slot"></div>
+                <div class="slot slot-review"><span class="is-before">Still working on it</span><span class="is-after">1 · Read</span></div>
+              </div>
+              <div class="person person-ai">
+                <div class="person-head">
+                  <svg class="face"><use href="#face-okafor"/></svg>
+                  <div><b>A. Okafor</b><span class="swap"><span class="is-before">Unapproved AI</span><span class="is-after">Reader</span></span></div>
+                </div>
+                <div class="slot"></div>
+                <div class="slot slot-review"><span class="is-before">Pasting in company data</span><span class="is-after">1 · Read</span></div>
+              </div>
+              <div class="person">
+                <div class="person-head">
+                  <svg class="face"><use href="#face-rivera"/></svg>
+                  <div><b>J. Rivera</b><span class="swap"><span class="is-before">By hand</span><span class="is-after">Approver</span></span></div>
+                </div>
+                <div class="slot"></div>
+                <div class="slot slot-review"><span class="is-before">Still working on it</span><span class="is-after">2 · Approve</span></div>
+              </div>
+              <div class="person person-ai">
+                <div class="person-head">
+                  <svg class="face"><use href="#face-patel"/></svg>
+                  <div><b>S. Patel</b><span class="swap"><span class="is-before">Unapproved AI</span><span class="is-after">Approver</span></span></div>
+                </div>
+                <div class="slot"></div>
+                <div class="slot slot-review"><span class="is-before">Pasting in company data</span><span class="is-after">2 · Approve</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="zone zone-done">
+            <p class="zone-head"><svg class="icon"><use href="#i-check"/></svg><b>DONE</b><span data-count="done"></span></p>
+            <div class="pile" data-pile="done"></div>
+          </div>
+
+          <div class="ai">
+            <div class="ai-layer ai-shadow">
+              <div class="ai-name"><b><svg class="icon"><use href="#i-spark"/></svg>AI</b><span>Outside your network</span><span class="ai-count" data-count="leaks"></span></div>
+              <div class="ai-cell" data-tool><svg class="icon"><use href="#i-chat"/></svg><b>Public chatbot</b><span>Personal login</span></div>
+              <div class="ai-cell" data-tool><svg class="icon"><use href="#i-spark"/></svg><b>Free AI app</b><span>No contract</span></div>
+              <div class="ai-cell" data-tool><svg class="icon"><use href="#i-plug"/></svg><b>Browser add-on</b><span>Reads every page</span></div>
+              <div class="ai-tray"><b>Leaked data</b><div data-tray></div></div>
+            </div>
+            <div class="ai-layer ai-fyder">
+              <div class="ai-name"><b><svg class="icon"><use href="#i-spark"/></svg>AI</b><img src="assets/fyder-wordmark-light.svg" alt="" width="88" height="24"><span class="ai-count" data-count="caught"></span></div>
+              <div class="ai-cell"><b><svg class="icon"><use href="#i-book"/></svg>Reads the sources</b><div class="slot"></div><div class="slot"></div></div>
+              <div class="ai-cell"><b><svg class="icon"><use href="#i-pen"/></svg>Drafts the work</b><div class="slot"></div><div class="slot"></div></div>
+              <div class="ai-cell"><b><svg class="icon"><use href="#i-shield"/></svg>Checks the result</b><div class="slot"></div><div class="slot"></div></div>
+              <div class="ai-tray"><b>On the record</b><ol data-record></ol></div>
+            </div>
+          </div>
+
+          <div class="cards"></div>
+        </div>
+      </div>
+    </section>
 
     <section class="hero">
       <div class="wrap">
@@ -120,6 +241,42 @@
         <div class="section-head">
           <p class="label">01 · AI autonomy meets human accountability</p>
           <h2>AI does the work. A person decides.</h2>
+        </div>
+        <!-- Animated by js/scenes.js -->
+        <p class="visually-hidden">Illustration: a person asks for work. Fyder reads, analyzes and drafts on its own, then stops. A named person approves two changes and skips one. Every decision is recorded.</p>
+        <div class="flow flow-how" data-scene="how">
+          <button class="flow-pause" type="button">Pause</button>
+          <div class="flow-grid" aria-hidden="true">
+            <div class="flow-col ask" data-part="ask">
+              <p class="zone-head"><svg class="icon"><use href="#i-chat"/></svg><b>Ask</b></p>
+              <div class="person-head"><svg class="face"><use href="#face-rivera"/></svg><div><b>J. Rivera</b><span>Engineering</span></div></div>
+              <div class="slot" data-at="ask"></div>
+            </div>
+            <div class="flow-col works dark" data-part="works">
+              <p class="zone-head"><svg class="icon"><use href="#i-spark"/></svg><b>It works</b></p>
+              <div class="flow-row"><span><svg class="icon"><use href="#i-book"/></svg>Reads</span><div class="slot" data-at="read"></div></div>
+              <div class="flow-row"><span><svg class="icon"><use href="#i-chart"/></svg>Analyzes</span><div class="slot" data-at="analyze"></div></div>
+              <div class="flow-row"><span><svg class="icon"><use href="#i-pen"/></svg>Drafts</span><div class="slot" data-at="draft"></div></div>
+            </div>
+            <div class="flow-col stops" data-part="stops">
+              <p class="zone-head"><svg class="icon"><use href="#i-lock"/></svg><b>It stops</b></p>
+              <div class="slot slot-review" data-at="stop0"></div>
+              <div class="slot slot-review" data-at="stop1"></div>
+              <div class="slot slot-review" data-at="stop2"></div>
+            </div>
+            <div class="flow-col decide" data-part="decide">
+              <p class="zone-head"><svg class="icon"><use href="#i-stamp"/></svg><b>You decide</b></p>
+              <div class="person-head"><svg class="face"><use href="#face-rivera"/></svg><div><b>J. Rivera</b><span>Named approver</span></div></div>
+              <div class="slot slot-review" data-at="decide"></div>
+            </div>
+            <div class="flow-col record" data-part="record">
+              <p class="zone-head"><svg class="icon"><use href="#i-list"/></svg><b>On the record</b></p>
+              <div class="slot" data-at="record0"></div>
+              <div class="slot" data-at="record1"></div>
+              <div class="slot" data-at="record2"></div>
+            </div>
+          </div>
+          <div class="cards" aria-hidden="true"></div>
         </div>
         <div class="story-grid">
           <div class="steps">
@@ -217,6 +374,33 @@
           <p class="label">02 · AI for the way you work</p>
           <h2>Built for your organization.</h2>
         </div>
+        <!-- Animated by js/scenes.js -->
+        <p class="visually-hidden">Illustration: standards at the top of the organization flow down to every team. A Skill that works for one person is shared with their team, then with the whole organization, and the other teams can use it. Private work stays private.</p>
+        <div class="flow flow-structure" data-scene="structure">
+          <button class="flow-pause" type="button">Pause</button>
+          <div class="flow-grid" aria-hidden="true">
+            <div class="flow-col org dark" data-part="org">
+              <p class="zone-head"><svg class="icon"><use href="#i-people"/></svg><b>The whole organization</b></p>
+              <div class="flow-slots"><div class="slot" data-at="org0"></div><div class="slot" data-at="org1"></div><div class="slot" data-at="org2"></div></div>
+            </div>
+            <div class="flow-col team-box" data-part="eng">
+              <p class="zone-head"><span class="ws-icon">E</span><b>Engineering</b></p>
+              <div class="flow-slots"><div class="slot" data-at="eng-own"></div><div class="slot" data-at="eng-new"></div></div>
+              <div class="flow-person"><div class="person-head"><svg class="face"><use href="#face-rivera"/></svg><div><b>J. Rivera</b><span>Private to them</span></div></div><div class="slot" data-at="eng-me"></div></div>
+            </div>
+            <div class="flow-col team-box" data-part="office">
+              <p class="zone-head"><span class="ws-icon">P</span><b>Program office</b></p>
+              <div class="flow-slots"><div class="slot" data-at="office-own"></div><div class="slot" data-at="office-new"></div></div>
+              <div class="flow-person"><div class="person-head"><svg class="face"><use href="#face-chen"/></svg><div><b>M. Chen</b><span>Private to them</span></div></div><div class="slot" data-at="office-me"></div></div>
+            </div>
+            <div class="flow-col team-box" data-part="soft">
+              <p class="zone-head"><span class="ws-icon">S</span><b>Software</b></p>
+              <div class="flow-slots"><div class="slot" data-at="soft-own"></div><div class="slot" data-at="soft-new"></div></div>
+              <div class="flow-person"><div class="person-head"><svg class="face"><use href="#face-patel"/></svg><div><b>S. Patel</b><span>Private to them</span></div></div><div class="slot" data-at="soft-me"></div></div>
+            </div>
+          </div>
+          <div class="cards" aria-hidden="true"></div>
+        </div>
         <div class="story-grid">
           <div class="steps">
             <div class="step step-org">
@@ -263,6 +447,30 @@
         <div class="section-head">
           <p class="label">03 · Model-agnostic</p>
           <h2>Don't pick a model vendor. Keep your options.</h2>
+        </div>
+        <!-- Animated by js/scenes.js -->
+        <p class="visually-hidden">Illustration: one conversation moves between a fast model, a strong reasoning model, a coding model and an open-weight model on your own network. Skills, memory, the Library, threads and governance stay in place.</p>
+        <div class="flow flow-models" data-scene="models">
+          <button class="flow-pause" type="button">Pause</button>
+          <div class="flow-grid" aria-hidden="true">
+            <div class="flow-col tasks" data-part="tasks">
+              <p class="zone-head"><svg class="icon"><use href="#i-chat"/></svg><b>Conversation</b></p>
+              <div class="flow-slots"><div class="slot" data-at="task0"></div><div class="slot" data-at="task1"></div><div class="slot" data-at="task2"></div><div class="slot" data-at="task3"></div></div>
+            </div>
+            <div class="flow-col keep dark" data-part="keep">
+              <p class="zone-head"><img src="assets/fyder-wordmark-light.svg" alt="" width="73" height="20"><span>stays the same</span></p>
+              <div class="slot" data-at="hub"></div>
+              <div class="flow-keep"><span><svg class="icon"><use href="#i-spark"/></svg>Skills</span><span><svg class="icon"><use href="#i-book"/></svg>Library</span><span><svg class="icon"><use href="#i-clock"/></svg>Memory</span><span><svg class="icon"><use href="#i-chat"/></svg>Threads</span><span><svg class="icon"><use href="#i-plug"/></svg>Connections</span><span><svg class="icon"><use href="#i-shield"/></svg>Governance</span></div>
+            </div>
+            <div class="flow-col models-col" data-part="models">
+              <p class="zone-head"><svg class="icon"><use href="#i-compare"/></svg><b>Any model</b></p>
+              <div class="flow-row model-row" data-part="fast"><span><svg class="icon"><use href="#i-chat"/></svg><b>Fast general</b><small>Frontier</small></span><div class="slot" data-at="fast"></div></div>
+              <div class="flow-row model-row" data-part="strong"><span><svg class="icon"><use href="#i-chart"/></svg><b>Strongest reasoning</b><small>Frontier</small></span><div class="slot" data-at="strong"></div></div>
+              <div class="flow-row model-row" data-part="coding"><span><svg class="icon"><use href="#i-code"/></svg><b>Coding</b><small>Frontier</small></span><div class="slot" data-at="coding"></div></div>
+              <div class="flow-row model-row model-own" data-part="own"><span><svg class="icon"><use href="#i-server"/></svg><b>Open-weight</b><small>Your network</small></span><div class="slot" data-at="own"></div></div>
+            </div>
+          </div>
+          <div class="cards" aria-hidden="true"></div>
         </div>
         <div class="story-grid flip">
           <div class="pin" aria-hidden="true">
@@ -313,6 +521,29 @@
           <p class="label">04 · Adoption</p>
           <h2>Adopt at your own pace.</h2>
         </div>
+        <!-- Animated by js/scenes.js -->
+        <p class="visually-hidden">Illustration: a team climbs three steps. First routine work gets faster, then the saved time goes into more reviews and research, then the team shares its documents and Skills so its know-how stays.</p>
+        <div class="flow flow-adoption" data-scene="adoption">
+          <button class="flow-pause" type="button">Pause</button>
+          <div class="flow-grid" aria-hidden="true">
+            <div class="flow-col stair stair-1" data-part="stage1">
+              <p class="zone-head"><b>Accelerate</b><span class="flow-crew" data-at="crew1"></span></p>
+              <div class="flow-slots"><div class="slot" data-at="s1-0"></div><div class="slot" data-at="s1-1"></div></div>
+              <p class="flow-measure"><svg class="icon"><use href="#i-clock"/></svg>Time saved on routine work</p>
+            </div>
+            <div class="flow-col stair stair-2" data-part="stage2">
+              <p class="zone-head"><b>Augment</b><span class="flow-crew" data-at="crew2"></span></p>
+              <div class="flow-slots"><div class="slot" data-at="s2-0"></div><div class="slot" data-at="s2-1"></div><div class="slot" data-at="s2-2"></div><div class="slot" data-at="s2-3"></div></div>
+              <p class="flow-measure"><svg class="icon"><use href="#i-eye"/></svg>Work reviewed more often</p>
+            </div>
+            <div class="flow-col stair stair-3" data-part="stage3">
+              <p class="zone-head"><b>Team intelligence</b><span class="flow-crew" data-at="crew3"></span></p>
+              <div class="flow-slots"><div class="slot" data-at="s3-0"></div><div class="slot" data-at="s3-1"></div><div class="slot" data-at="s3-2"></div><div class="slot" data-at="s3-3"></div><div class="slot" data-at="s3-4"></div><div class="slot" data-at="s3-5"></div></div>
+              <p class="flow-measure"><svg class="icon"><use href="#i-book"/></svg>Know-how stays with the team</p>
+            </div>
+          </div>
+          <div class="cards" aria-hidden="true"></div>
+        </div>
         <p class="adoption-intro">Every organization moves through the same stages. Start where you are, and move on when your people are ready.</p>
         <div class="stages">
           <article class="panel stage pop">
@@ -355,6 +586,32 @@
           <p class="label">05 · Features</p>
           <h2>What your people get every day.</h2>
         </div>
+        <!-- Animated by js/scenes.js -->
+        <p class="visually-hidden">Illustration: everyday requests go to Fyder and come back as an answer with its source, a change waiting for approval, a briefing, a live dashboard, a written comparison and a scheduled report.</p>
+        <div class="flow flow-features" data-scene="features">
+          <button class="flow-pause" type="button">Pause</button>
+          <div class="flow-grid" aria-hidden="true">
+            <div class="flow-col ask" data-part="ask">
+              <p class="zone-head"><svg class="icon"><use href="#i-chat"/></svg><b>Your people</b></p>
+              <div class="person-head"><svg class="face"><use href="#face-okafor"/></svg><div><b>A. Okafor</b><span>Asks Fyder</span></div></div>
+              <div class="slot" data-at="ask"></div>
+            </div>
+            <div class="flow-col hub dark" data-part="fyder">
+              <p class="zone-head"><img src="assets/fyder-wordmark-light.svg" alt="" width="73" height="20"></p>
+              <div class="slot" data-at="hub"></div>
+              <span class="flow-note">Works from your own documents and systems</span>
+            </div>
+            <div class="flow-col results" data-part="results">
+              <div class="flow-result"><b>Find</b><div class="slot" data-at="r0"></div></div>
+              <div class="flow-result"><b>Act</b><div class="slot" data-at="r1"></div></div>
+              <div class="flow-result"><b>Deliver</b><div class="slot" data-at="r2"></div></div>
+              <div class="flow-result"><b>Dashboards</b><div class="slot" data-at="r3"></div></div>
+              <div class="flow-result"><b>Compare</b><div class="slot" data-at="r4"></div></div>
+              <div class="flow-result"><b>Automate</b><div class="slot" data-at="r5"></div></div>
+            </div>
+          </div>
+          <div class="cards" aria-hidden="true"></div>
+        </div>
         <div class="features">
           <article class="panel feature pop"><h3>Find</h3><p>Answers from your own documents, with the source.</p></article>
           <article class="panel feature pop"><h3>Act</h3><p>AI that works in your systems, and asks before it changes them.</p></article>
@@ -375,6 +632,28 @@
 
     <section class="section closing" id="close">
       <div class="wrap">
+        <!-- Animated by js/scenes.js -->
+        <p class="visually-hidden">Illustration: one team brings one real problem, the result is measured, and what works is shared with more teams.</p>
+        <div class="flow flow-close" data-scene="close">
+          <button class="flow-pause" type="button">Pause</button>
+          <div class="flow-grid" aria-hidden="true">
+            <div class="flow-col one" data-part="one">
+              <p class="zone-head"><svg class="icon"><use href="#i-people"/></svg><b>One team</b></p>
+              <div class="person-head"><svg class="face"><use href="#face-chen"/></svg><div><b>M. Chen</b><span>One real problem</span></div></div>
+              <div class="slot" data-at="problem"></div>
+            </div>
+            <div class="flow-col measure" data-part="measure">
+              <p class="zone-head"><svg class="icon"><use href="#i-chart"/></svg><b>Measure it</b></p>
+              <div class="flow-bars"><i data-part="bar0"></i><i data-part="bar1"></i><i data-part="bar2"></i><i data-part="bar3"></i></div>
+              <div class="slot" data-at="result"></div>
+            </div>
+            <div class="flow-col scale" data-part="scale">
+              <p class="zone-head"><svg class="icon"><use href="#i-up"/></svg><b>Scale what works</b></p>
+              <div class="flow-units"><span data-at="unit0" data-part="unit0"><svg class="icon"><use href="#i-people"/></svg>Engineering</span><span data-at="unit1" data-part="unit1"><svg class="icon"><use href="#i-people"/></svg>Software</span><span data-at="unit2" data-part="unit2"><svg class="icon"><use href="#i-people"/></svg>Program office</span><span data-at="unit3" data-part="unit3"><svg class="icon"><use href="#i-people"/></svg>Quality</span><span data-at="unit4" data-part="unit4"><svg class="icon"><use href="#i-people"/></svg>Logistics</span><span data-at="unit5" data-part="unit5"><svg class="icon"><use href="#i-people"/></svg>Finance</span></div>
+            </div>
+          </div>
+          <div class="cards" aria-hidden="true"></div>
+        </div>
         <div class="closing-copy">
           <p class="label">Get started</p>
           <h2>See it on your own work.</h2>
