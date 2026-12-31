@@ -1,0 +1,472 @@
+/* The animated work, team and AI scene at the top of the homepage.
+   A small simulation decides where each card is; the CSS decides where the
+   stops are. Visitors who prefer reduced motion get a still of each state. */
+(() => {
+  'use strict';
+
+  const scene = document.getElementById('governance');
+  if (!scene) return;
+
+  const $ = (selector) => scene.querySelector(selector);
+  const $$ = (selector) => [...scene.querySelectorAll(selector)];
+
+  const stage = $('.scene');
+  const cardLayer = $('.cards');
+  const switchButton = $('.gov-switch');
+  const pauseButton = $('.gov-pause');
+  const recordList = $('[data-record]');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  /* Settings. Times are in seconds. ---------------------------------------- */
+  const BEFORE = { arrival: 1.6, travel: 0.9, byHand: 11, withAI: 6.5, pasteAt: 1.2 };
+  const AFTER = { arrival: 0.85, travel: 0.45, intake: 0.3, prepare: 0.7, review: 0.8, sendBackEvery: 6 };
+  const WARM_UP = 11;        // the scene is already busy when it first appears
+  const MAX_WAITING = 40;
+
+  const TASKS = [['Hazard review', 'shield'], ['Budget', 'coins'], ['Proposal', 'doc'], ['Test plan', 'list'], ['Contract', 'pen'], ['Weekly report', 'chart'], ['Spec check', 'compare'], ['Risk memo', 'alert'], ['Training guide', 'book'], ['Site survey', 'pin']];
+  const ERRORS = ['Wrong figures', 'Made-up source', 'Out of date', 'Missing section'];
+  const DATA = [['Customer list', 'people'], ['Source code', 'code'], ['Contract', 'doc'], ['Staff records', 'list'], ['Budget file', 'coins']];
+  const NAMES = ['M. Chen', 'A. Okafor', 'J. Rivera', 'S. Patel'];
+  const USES_AI = [false, true, false, true];
+  const PACE = [1, 0.9, 1.2, 1.15];   // so people don't all finish together
+  const READERS = [0, 1];
+  const APPROVERS = [2, 3];
+
+  const STATUS = {
+    before: 'Illustration: work piles up faster than the team can finish it. Some people paste company data into unapproved AI tools, the data leaks, and some finished work has errors.',
+    after: 'Illustration, with Fyder: the team takes in more work. Fyder reads the sources, drafts and checks each piece inside your network. One person reads it, another approves it, and every step is recorded. Work finishes faster and errors are caught in review.',
+  };
+
+  /* State ------------------------------------------------------------------ */
+  let mode, waiting, done, people, stations, leaks, record, counts, made, arrivalClock, toolTurn, fixing;
+  let moving = [];           // every card and data chip on screen
+  let box;                   // measured positions
+  let paused = false;
+  let visible = true;
+
+  /* Layout ----------------------------------------------------------------- */
+  function measure() {
+    const origin = stage.getBoundingClientRect();
+    const rect = (el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height };
+    };
+    const probe = $('.ai-fyder .slot');
+    const cardHeight = probe.offsetHeight;
+    box = {
+      cardHeight,
+      work: rect($('[data-pile="work"]')),
+      done: rect($('[data-pile="done"]')),
+      desks: $$('.person').map((el) => [...el.querySelectorAll('.slot')].map(rect)),
+      stations: $$('.ai-fyder .ai-cell').map((el) => [...el.querySelectorAll('.slot')].map(rect)),
+      tools: $$('[data-tool]').map(rect),
+      tray: rect($('[data-tray]')),
+    };
+    const upper = $$('.zone').map(rect);
+    const bottom = Math.max(...upper.map((r) => r.y + r.h));
+    stage.style.setProperty('--network-before', `${bottom + 16}px`);
+  }
+
+  const pileStep = (name) => (name === 'work' && mode === 'before' ? 28 : box.cardHeight + 4);
+  const pileRoom = (name) => Math.floor((box[name].h - box.cardHeight) / pileStep(name) + 0.05) + 1;
+
+  function stopAt(item) {
+    const [place, a, b] = item.at;
+    if (place === 'work' || place === 'done') {
+      const room = pileRoom(place);
+      return { x: box[place].x, y: box[place].y + Math.min(a, room - 1) * pileStep(place), hidden: a >= room };
+    }
+    if (place === 'desk') return box.desks[a][b];
+    if (place === 'station') return box.stations[a][b];
+    if (place === 'answer') return { x: box.desks[a][0].x - 4, y: box.desks[a][0].y + 6 };
+    if (place === 'tool') {
+      const t = box.tools[a];
+      return { x: t.x + t.w / 2 - 58, y: t.y + t.h - 16 };
+    }
+    // Leaked data: a column when the tray is tall, a row when it is wide
+    const { tray } = box;
+    const column = tray.h > 60;
+    const room = Math.max(1, Math.floor(column ? tray.h / 30 : (tray.w + 6) / 122));
+    const i = Math.min(a, room - 1);
+    return { x: tray.x + (column ? 0 : i * 122), y: tray.y + (column ? i * 30 : 0), hidden: a >= room };
+  }
+
+  /* Cards ------------------------------------------------------------------ */
+  function position(item) {
+    const to = stopAt(item);
+    const t = item.travel ? Math.min(1, item.elapsed / item.travel) : 1;
+    const eased = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+    return {
+      x: item.from.x + (to.x - item.from.x) * eased,
+      y: item.from.y + (to.y - item.from.y) * eased,
+      opacity: item.from.opacity + ((to.hidden ? 0 : 1) - item.from.opacity) * eased,
+    };
+  }
+
+  function move(item, at, travel) {
+    item.from = position(item);
+    item.at = at;
+    item.travel = travel;
+    item.elapsed = 0;
+    item.clock = 0;
+  }
+
+  const landed = (item) => item.elapsed >= item.travel;
+
+  function add(item, className, from) {
+    item.el = document.createElement('div');
+    item.el.className = className;
+    Object.assign(item, { from, elapsed: 0, clock: 0 });
+    cardLayer.append(item.el);
+    moving.push(item);
+    return item;
+  }
+
+  function icon(name) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    svg.setAttribute('class', 'icon');
+    use.setAttribute('href', `#i-${name}`);
+    svg.append(use);
+    return svg;
+  }
+
+  /* What a card says, its colour, and the small moving badge on its corner */
+  function label(card, note, tone = '', badge = '') {
+    card.note.textContent = note;
+    card.badge.hidden = !badge;
+    card.badge.className = `badge badge-${badge}`;
+    card.badge.replaceChildren(...(badge ? [icon(badge)] : []));
+    card.el.className = `card ${tone && `card-${tone}`}`;
+  }
+
+  function newCard() {
+    const n = made++;
+    const card = add(
+      { title: TASKS[n % TASKS.length][0], number: n, tilt: ((n * 37) % 9) - 4, progress: 0, at: ['work', waiting.length], travel: 0.6 },
+      'card',
+      { x: box.work.x - 50, y: box.work.y + box.work.h / 2, opacity: 0 },
+    );
+    const title = document.createElement('b');
+    title.textContent = card.title;
+    card.note = document.createElement('span');
+    card.bar = document.createElement('i');
+    card.badge = document.createElement('span');
+    const picture = document.createElement('span');
+    picture.className = 'card-icon';
+    picture.append(icon(TASKS[n % TASKS.length][1]));
+    card.el.append(picture, title, card.note, card.bar, card.badge);
+    label(card, 'Waiting');
+    waiting.push(card);
+  }
+
+  function remove(item) {
+    moving = moving.filter((other) => other !== item);
+    const { el } = item;
+    if (reducedMotion.matches) return el.remove();
+    el.animate([{ opacity: el.style.opacity || 1 }, { opacity: 0 }], 300).onfinish = () => el.remove();
+    el.style.opacity = 0;
+  }
+
+  /* Close gaps in a pile after a card joins or leaves */
+  function settle(pile, place) {
+    pile.forEach((item, i) => { if (item.at[0] !== place || item.at[1] !== i) move(item, [place, i], 0.4); });
+  }
+
+  function finish(card, note, tone, badge, travel) {
+    card.progress = 0;
+    label(card, note, tone, badge);
+    done.unshift(card);
+    move(card, ['done', 0], travel);
+    settle(done, 'done');
+    while (done.length > 8) remove(done.pop());
+    counts.finished++;
+  }
+
+  function takeWork(travel, note) {
+    people.forEach((person, p) => {
+      if (person.desk || !waiting.length) return;
+      const card = waiting.shift();
+      person.desk = card;
+      label(card, ...note(p));
+      move(card, ['desk', p, 0], travel);
+      settle(waiting, 'work');
+    });
+  }
+
+  /* Without governance ----------------------------------------------------- */
+  function leakData(p) {
+    const start = box.desks[p][0];
+    const chip = add(
+      { leak: true, at: ['tool', toolTurn++ % box.tools.length], travel: 0.9 },
+      'leak',
+      { x: start.x + 20, y: start.y + 8, opacity: 0 },
+    );
+    const [name, picture] = DATA[(toolTurn - 1) % DATA.length];
+    chip.el.append(icon(picture), name);
+    chip.owner = p;
+  }
+
+  function stepBefore(dt) {
+    people.forEach((person, p) => {
+      const card = person.desk;
+      if (!card || !landed(card)) return;
+      card.clock += dt;
+      const total = (USES_AI[p] ? BEFORE.withAI : BEFORE.byHand) * PACE[p];
+      card.progress = Math.min(1, card.clock / total);
+      if (USES_AI[p] && !card.pasted && card.clock > BEFORE.pasteAt) {
+        card.pasted = true;
+        label(card, 'Pasted into AI', 'bad', 'spark');
+        leakData(p);
+      }
+      if (card.clock < total) return;
+      person.desk = null;
+      person.finished++;
+      // AI users get two in three wrong, people working by hand one in three
+      const wrong = USES_AI[p] ? person.finished % 3 !== 0 : person.finished % 3 === 2;
+      if (wrong) counts.errors++;
+      finish(card, wrong ? ERRORS[counts.errors % ERRORS.length] : 'No record kept', wrong ? 'bad' : '', wrong ? 'cross' : '', BEFORE.travel);
+    });
+
+    moving.filter((item) => item.leak && item.at[0] === 'tool' && landed(item)).forEach((chip) => {
+      chip.clock += dt;
+      if (chip.clock < 0.7) return;
+      counts.leaks++;
+      // The AI's answer goes back to the person while their data goes elsewhere
+      const answer = add({ answer: true, at: ['answer', chip.owner], travel: 0.9 }, 'answer', { ...position(chip), opacity: 1 });
+      answer.el.append(icon('spark'));
+      leaks.unshift(chip);
+      move(chip, ['tray', 0], 1);
+      settle(leaks, 'tray');
+      while (leaks.length > 6) remove(leaks.pop());
+    });
+
+    moving.filter((item) => item.answer && landed(item)).forEach(remove);
+
+    takeWork(BEFORE.travel, (p) => (USES_AI[p] ? ['In progress', '', 'pen'] : ['Working by hand', '', 'pen']));
+  }
+
+  /* With Fyder ------------------------------------------------------------- */
+  const PREPARING = ['Reading sources', 'Drafting', 'Checking'];
+
+  function toStation(card, k) {
+    const slot = stations[k].findIndex((held) => !held);
+    if (slot < 0) return false;
+    stations[k][slot] = card;
+    label(card, PREPARING[k], '', ['book', 'spark', 'shield'][k]);
+    move(card, ['station', k, slot], AFTER.travel);
+    return true;
+  }
+
+  function toReviewer(card, group, note, badge) {
+    const free = group.filter((p) => !people[p].review);
+    if (!free.length) return false;
+    const p = free[card.number % free.length];
+    people[p].review = card;
+    label(card, note, 'review', badge);
+    move(card, ['desk', p, 1], AFTER.travel);
+    return true;
+  }
+
+  function note(card, text) {
+    record.unshift([card.title, text]);
+    record.length = Math.min(record.length, 3);
+    recordList.replaceChildren(...record.map(([title, what]) => {
+      const li = document.createElement('li');
+      const b = document.createElement('b');
+      b.textContent = title;
+      li.append(b, ` ${what}`);
+      return li;
+    }));
+  }
+
+  /* True once a card has been at its stop for the given time */
+  function ready(card, dt, time) {
+    if (!card || !landed(card)) return false;
+    card.clock += dt;
+    card.progress = Math.min(1, card.clock / time);
+    return card.clock >= time;
+  }
+
+  /* Runs from the end of the line to the start, so a freed stop can be refilled */
+  function stepAfter(dt) {
+    APPROVERS.forEach((p) => {
+      const card = people[p].review;
+      if (!ready(card, dt, AFTER.review)) return;
+      people[p].review = null;
+      note(card, `approved by ${NAMES[p]}`);
+      finish(card, NAMES[p], 'ok', 'check', AFTER.travel);
+    });
+
+    READERS.forEach((p) => {
+      const card = people[p].review;
+      if (!ready(card, dt, AFTER.review)) return;
+      // Only one card at a time can go back, or two readers could block the line
+      if (!fixing && !card.fixed && card.number % AFTER.sendBackEvery === 2) fixing = card;
+      if (fixing === card && !card.fixed) {
+        if (!toStation(card, 1)) return;
+        card.fixed = true;
+        label(card, 'Sent back to fix', 'bad', 'cross');
+        counts.caught++;
+        note(card, `sent back by ${NAMES[p]}`);
+      } else {
+        if (!toReviewer(card, APPROVERS, 'Approving', 'stamp')) return;
+        if (fixing === card) fixing = null;
+      }
+      people[p].review = null;
+    });
+
+    for (let k = 2; k >= 0; k--) {
+      // Hold the next draft place for a card that is being sent back
+      if (k === 0 && fixing && !fixing.fixed) continue;
+      stations[k].forEach((card, slot) => {
+        if (!ready(card, dt, AFTER.prepare)) return;
+        const moved = k === 2 ? toReviewer(card, READERS, 'Being read', 'eye') : toStation(card, k + 1);
+        if (moved) stations[k][slot] = null;
+      });
+    }
+
+    people.forEach((person) => {
+      if (ready(person.desk, dt, AFTER.intake) && toStation(person.desk, 0)) person.desk = null;
+    });
+
+    takeWork(AFTER.travel, () => ['Handing to Fyder']);
+  }
+
+  /* Running ---------------------------------------------------------------- */
+  function step(dt) {
+    moving.forEach((item) => { item.elapsed += dt; });
+    arrivalClock += dt;
+    const every = mode === 'before' ? BEFORE.arrival : AFTER.arrival;
+    if (arrivalClock >= every) {
+      arrivalClock -= every;
+      if (waiting.length < MAX_WAITING) newCard();
+    }
+    (mode === 'before' ? stepBefore : stepAfter)(dt);
+  }
+
+  function setCount(name, plain, alert = '') {
+    const el = $(`[data-count="${name}"]`);
+    const key = `${plain}|${alert}`;
+    if (el.dataset.shown === key) return;
+    el.dataset.shown = key;
+    el.textContent = plain;
+    if (alert) {
+      const em = document.createElement('em');
+      em.textContent = alert;
+      el.append(plain ? ' ' : '', em);
+    }
+  }
+
+  function draw() {
+    moving.forEach((item) => {
+      const { x, y, opacity } = position(item);
+      const untidy = mode === 'before' && item.at[0] === 'work' ? item.tilt : 0;
+      item.lean = reducedMotion.matches ? untidy : (item.lean || 0) + (untidy - (item.lean || 0)) * 0.15;
+      item.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${item.lean.toFixed(2)}deg)`;
+      item.el.style.opacity = opacity.toFixed(2);
+      item.el.style.zIndex = landed(item) ? 1 : 2;
+      if (item.bar) item.bar.style.transform = `scaleX(${item.progress.toFixed(3)})`;
+    });
+    const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+    setCount('work', `${waiting.length} waiting`);
+    setCount('done', `${counts.finished} finished`, counts.errors ? plural(counts.errors, 'error') : '');
+    setCount('leaks', '', plural(counts.leaks, 'data leak'));
+    setCount('caught', `${plural(counts.caught, 'error')} caught`);
+  }
+
+  function run(seconds) {
+    for (let t = 0; t < seconds; t += 0.05) step(0.05);
+  }
+
+  function reset() {
+    [...moving].forEach(remove);
+    waiting = [];
+    done = [];
+    leaks = [];
+    record = [];
+    people = NAMES.map(() => ({ desk: null, review: null, finished: 0 }));
+    stations = [[null, null], [null, null], [null, null]];
+    counts = { finished: 0, errors: 0, leaks: 0, caught: 0 };
+    made = 0;
+    arrivalClock = 0;
+    toolTurn = 0;
+    fixing = null;
+    recordList.replaceChildren();
+    for (let i = 0; i < 6; i++) newCard();
+    run(WARM_UP);
+  }
+
+  /* A still has nothing in mid-air */
+  function still() {
+    run(mode === 'before' ? 6 : 16);
+    moving.forEach((item) => { item.elapsed = item.travel; });
+    draw();
+  }
+
+  function setMode(next) {
+    mode = next;
+    scene.dataset.mode = next;
+    switchButton.textContent = next === 'before' ? 'IMPLEMENT FYDER' : 'See it without Fyder';
+    if (next === 'before') {
+      reset();
+    } else {
+      // Work already in hand carries straight on; the leaks stop
+      moving.filter((item) => item.leak || item.answer).forEach(remove);
+      leaks = [];
+      counts = { finished: 0, errors: 0, leaks: 0, caught: 0 };
+      arrivalClock = 0;
+      people.forEach(({ desk }) => { if (desk) { desk.clock = 0; label(desk, 'Handing to Fyder'); } });
+      waiting.forEach((card, i) => move(card, ['work', i], 0.5));
+    }
+    if (reducedMotion.matches) still(); else draw();
+  }
+
+  switchButton.addEventListener('click', () => {
+    setMode(mode === 'before' ? 'after' : 'before');
+    document.getElementById('gov-status').textContent = STATUS[mode];
+    if (paused) pauseButton.click();
+  });
+
+  pauseButton.addEventListener('click', () => {
+    paused = !paused;
+    scene.classList.toggle('is-paused', paused);
+    pauseButton.textContent = paused ? 'Play' : 'Pause';
+    wake();
+  });
+
+  let frame = 0;
+  let last = 0;
+  function tick(now) {
+    frame = 0;
+    step(Math.min(0.05, (now - last) / 1000));
+    last = now;
+    draw();
+    wake();
+  }
+  function wake() {
+    if (frame || paused || !visible || reducedMotion.matches) return;
+    if (performance.now() - last > 200) last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  measure();
+  setMode('before');
+  wake();
+
+  new ResizeObserver(() => { measure(); draw(); }).observe(stage);
+  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; wake(); }).observe(stage);
+  reducedMotion.addEventListener('change', () => { if (reducedMotion.matches) still(); else wake(); });
+
+  /* The hero now sits below this scene, so its entrance waits until it is seen */
+  const hero = document.querySelector('.hero');
+  if (hero) {
+    hero.classList.add('is-waiting');
+    const seen = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      hero.classList.remove('is-waiting');
+      seen.disconnect();
+    }, { rootMargin: '0px 0px -15% 0px' });
+    seen.observe(hero);
+  }
+})();
