@@ -13,7 +13,6 @@
   const stage = $('.scene');
   const cardLayer = $('.cards');
   const switchButton = $('.gov-switch');
-  const pauseButton = $('.gov-pause');
   const recordList = $('[data-record]');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -45,14 +44,13 @@
 
   const STATUS = {
     before: 'Illustration: work piles up faster than the team can finish it. Some people paste company data into unapproved AI tools, the data leaks, and some finished work has errors. Nobody has time for bigger work, such as a strategy session or revising policies.',
-    after: 'Illustration, with Fyder: the team takes in more work. Fyder reads the sources, drafts and checks each piece inside your network. One person reads it, another approves it, and every step is recorded. Work finishes faster and errors are caught in review. With the time freed up, each person also does bigger work of their own that takes days, such as a strategy session, revising policies or discussing a contract.',
+    after: 'Illustration, with Fyder: the team takes in more work. Fyder reads the sources, drafts and checks each piece inside your network, in a locked FedRAMP IL5 environment. One person reads it, another approves it, and every step is recorded. Work finishes faster and errors are caught in review. With the time freed up, each person also does bigger work of their own that takes days, such as a strategy session, revising policies or discussing a contract.',
   };
 
   /* State ------------------------------------------------------------------ */
   let mode, waiting, done, people, stations, leaks, record, counts, made, arrivalClock, toolTurn, fixing, focusTurn;
   let moving = [];           // every card and data chip on screen
   let box;                   // measured positions
-  let paused = false;
   let visible = true;
 
   /* Layout ----------------------------------------------------------------- */
@@ -472,14 +470,6 @@
   switchButton.addEventListener('click', () => {
     setMode(mode === 'before' ? 'after' : 'before');
     document.getElementById('gov-status').textContent = STATUS[mode];
-    if (paused) pauseButton.click();
-  });
-
-  pauseButton.addEventListener('click', () => {
-    paused = !paused;
-    scene.classList.toggle('is-paused', paused);
-    pauseButton.textContent = paused ? 'Play' : 'Pause';
-    wake();
   });
 
   let frame = 0;
@@ -492,7 +482,7 @@
     wake();
   }
   function wake() {
-    if (frame || paused || !visible || reducedMotion.matches) return;
+    if (frame || !visible || reducedMotion.matches) return;
     if (performance.now() - last > 200) last = performance.now();
     frame = requestAnimationFrame(tick);
   }
