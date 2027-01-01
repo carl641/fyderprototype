@@ -19,11 +19,13 @@
 
   /* Settings. Times are in seconds. ---------------------------------------- */
   const BEFORE = { arrival: 1.6, travel: 0.9, byHand: 11, withAI: 6.5, pasteAt: 1.2 };
-  const AFTER = { arrival: 0.85, travel: 0.45, intake: 0.3, prepare: 0.7, review: 0.8, sendBackEvery: 6 };
+  const AFTER = { arrival: 0.85, travel: 0.45, intake: 0.3, prepare: 0.7, review: 0.8, sendBackEvery: 6, perDay: 3.6 };
   const WARM_UP = 11;        // the scene is already busy when it first appears
   const MAX_WAITING = 40;
 
   const TASKS = [['Hazard review', 'shield'], ['Budget', 'coins'], ['Proposal', 'doc'], ['Test plan', 'list'], ['Contract', 'pen'], ['Weekly report', 'chart'], ['Spec check', 'compare'], ['Risk memo', 'alert'], ['Training guide', 'book'], ['Site survey', 'pin']];
+  // Bigger work people do themselves, and how many days it takes
+  const FOCUS = [['Customer visit', 'people', 4], ['New strategy', 'compare', 5], ['Mentoring', 'chat', 3], ['Design study', 'pen', 4], ['Root cause', 'eye', 5], ['Team training', 'book', 3], ['Site walk', 'pin', 4]];
   const ERRORS = ['Wrong figures', 'Made-up source', 'Out of date', 'Missing section'];
   const DATA = [['Customer list', 'people'], ['Source code', 'code'], ['Contract', 'doc'], ['Staff records', 'list'], ['Budget file', 'coins']];
   const NAMES = ['M. Chen', 'A. Okafor', 'J. Rivera', 'S. Patel'];
@@ -33,12 +35,12 @@
   const APPROVERS = [2, 3];
 
   const STATUS = {
-    before: 'Illustration: work piles up faster than the team can finish it. Some people paste company data into unapproved AI tools, the data leaks, and some finished work has errors.',
-    after: 'Illustration, with Fyder: the team takes in more work. Fyder reads the sources, drafts and checks each piece inside your network. One person reads it, another approves it, and every step is recorded. Work finishes faster and errors are caught in review.',
+    before: 'Illustration: work piles up faster than the team can finish it. Some people paste company data into unapproved AI tools, the data leaks, and some finished work has errors. Nobody has time for bigger work.',
+    after: 'Illustration, with Fyder: the team takes in more work. Fyder reads the sources, drafts and checks each piece inside your network. One person reads it, another approves it, and every step is recorded. Work finishes faster and errors are caught in review. With the time freed up, each person also does bigger work of their own that takes days, such as a customer visit, mentoring or a new strategy.',
   };
 
   /* State ------------------------------------------------------------------ */
-  let mode, waiting, done, people, stations, leaks, record, counts, made, arrivalClock, toolTurn, fixing;
+  let mode, waiting, done, people, stations, leaks, record, counts, made, arrivalClock, toolTurn, fixing, focusTurn;
   let moving = [];           // every card and data chip on screen
   let box;                   // measured positions
   let paused = false;
@@ -140,13 +142,8 @@
     card.el.className = `card ${tone && `card-${tone}`}`;
   }
 
-  function newCard() {
-    const n = made++;
-    const card = add(
-      { title: TASKS[n % TASKS.length][0], number: n, tilt: ((n * 37) % 9) - 4, progress: 0, at: ['work', waiting.length], travel: 0.6 },
-      'card',
-      { x: box.work.x - 50, y: box.work.y + box.work.h / 2, opacity: 0 },
-    );
+  function makeCard([name, pictureName], details, from) {
+    const card = add({ title: name, progress: 0, travel: 0.6, ...details }, 'card', from);
     const title = document.createElement('b');
     title.textContent = card.title;
     card.note = document.createElement('span');
@@ -154,8 +151,18 @@
     card.badge = document.createElement('span');
     const picture = document.createElement('span');
     picture.className = 'card-icon';
-    picture.append(icon(TASKS[n % TASKS.length][1]));
+    picture.append(icon(pictureName));
     card.el.append(picture, title, card.note, card.bar, card.badge);
+    return card;
+  }
+
+  function newCard() {
+    const n = made++;
+    const card = makeCard(
+      TASKS[n % TASKS.length],
+      { number: n, tilt: ((n * 37) % 9) - 4, at: ['work', waiting.length] },
+      { x: box.work.x - 50, y: box.work.y + box.work.h / 2, opacity: 0 },
+    );
     label(card, 'Waiting');
     waiting.push(card);
   }
@@ -288,6 +295,30 @@
     return card.clock >= time;
   }
 
+  /* Each person's own work: days long, while Fyder's work passes in moments */
+  function focusWork(dt) {
+    people.forEach((person, p) => {
+      const card = person.focus;
+      if (!card) {
+        person.focusIn -= dt;
+        if (person.focusIn > 0) return;
+        const task = FOCUS[focusTurn++ % FOCUS.length];
+        const place = box.desks[p][2];
+        person.focus = makeCard(task, { days: task[2], at: ['desk', p, 2] }, { x: place.x, y: place.y + 14, opacity: 0 });
+        label(person.focus, `Day 1 of ${task[2]}`, 'focus', 'pen');
+        return;
+      }
+      const finished = ready(card, dt, card.days * AFTER.perDay);
+      const day = Math.min(card.days, Math.floor(card.progress * card.days) + 1);
+      const text = `Day ${day} of ${card.days}`;
+      if (card.note.textContent !== text) card.note.textContent = text;
+      if (!finished) return;
+      person.focus = null;
+      person.focusIn = 0.8;
+      finish(card, `By ${NAMES[p]}`, 'own', 'check', BEFORE.travel);
+    });
+  }
+
   /* Runs from the end of the line to the start, so a freed stop can be refilled */
   function stepAfter(dt) {
     APPROVERS.forEach((p) => {
@@ -331,6 +362,7 @@
     });
 
     takeWork(AFTER.travel, () => ['Handing to Fyder']);
+    focusWork(dt);
   }
 
   /* Running ---------------------------------------------------------------- */
@@ -385,13 +417,14 @@
     done = [];
     leaks = [];
     record = [];
-    people = NAMES.map(() => ({ desk: null, review: null, finished: 0 }));
+    people = NAMES.map(() => ({ desk: null, review: null, focus: null, focusIn: 0, finished: 0 }));
     stations = [[null, null], [null, null], [null, null]];
     counts = { finished: 0, errors: 0, leaks: 0, caught: 0 };
     made = 0;
     arrivalClock = 0;
     toolTurn = 0;
     fixing = null;
+    focusTurn = 0;
     recordList.replaceChildren();
     for (let i = 0; i < 6; i++) newCard();
     run(WARM_UP);
@@ -416,7 +449,10 @@
       leaks = [];
       counts = { finished: 0, errors: 0, leaks: 0, caught: 0 };
       arrivalClock = 0;
-      people.forEach(({ desk }) => { if (desk) { desk.clock = 0; label(desk, 'Handing to Fyder'); } });
+      people.forEach((person, p) => {
+        person.focusIn = 1.2 + p * 0.5;   // time frees up one person after another
+        if (person.desk) { person.desk.clock = 0; label(person.desk, 'Handing to Fyder'); }
+      });
       waiting.forEach((card, i) => move(card, ['work', i], 0.5));
     }
     if (reducedMotion.matches) still(); else draw();

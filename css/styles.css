@@ -124,7 +124,7 @@ img { display: block; width: auto; }
 /* 6. Governance scene ------------------------------------------------------
    Two states, set by data-mode on .gov: "before" and "after". Moving cards are
    placed by js/governance.js, which measures the slots and piles laid out here. */
-.gov, .flow { --card-w: 146px; --card-h: 42px; }
+.gov, .flow { --card-w: 146px; --card-h: 42px; --focus-h: 58px; }
 .gov { padding: 40px 0 72px; }
 .gov .wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 30px 32px; align-items: end; }
 /* The title takes the full width. The buttons share its row, beside the shorter first line. */
@@ -175,7 +175,7 @@ button.btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .gov[data-mode="after"] .network { height: 100%; }
 .network span { position: absolute; top: -9px; right: 24px; padding: 0 8px; background: linear-gradient(var(--page) 50%, var(--surface) 50%); font-size: 13px; font-weight: 600; line-height: 17px; }
 
-.pile { height: 184px; border-radius: 10px; }
+.pile { height: 230px; border-radius: 10px; }
 .team { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .person { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: 12px; background: var(--page); }
 .person-head { display: flex; align-items: center; gap: 9px; width: 100%; padding: 0 2px 4px; font-size: 12px; color: var(--text); }
@@ -189,6 +189,10 @@ button.btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .slot-review { transition: background-color .5s; }
 .gov[data-mode="before"] .slot-review { background: none; }
 .gov[data-mode="after"] .slot-review { background: var(--amber-soft); color: var(--amber-text); }
+
+/* Bigger work a person does themselves. It only starts once Fyder frees up time. */
+.slot-focus { height: var(--focus-h); padding: 0 8px; line-height: 1.25; text-align: center; transition: background-color .5s; }
+.gov[data-mode="before"] .slot-focus { background: none; outline: 1.5px dashed var(--line-strong); outline-offset: -1.5px; color: var(--muted); }
 
 .ai { grid-area: ai; position: relative; display: grid; }
 .ai-layer { grid-area: 1 / 1; display: grid; grid-template-columns: 148px repeat(3, minmax(0, 1fr)) 236px; gap: 12px; padding: 14px 16px; border-radius: 12px; font-size: 12px; }
@@ -231,6 +235,10 @@ button.btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .badge[hidden] { display: none; }
 .card-review { border-color: var(--amber); color: var(--amber-text); }
 .card-review i, .card-review .badge, .card-ok .badge { background: var(--amber); color: var(--ink); }
+.card-focus { height: var(--focus-h); padding-bottom: 8px; border: 1.5px solid var(--ink); color: var(--text); font-weight: 600; }
+.card-focus i { bottom: 6px; height: 5px; background: var(--ink); }
+.card-focus .badge, .card-own .badge { background: var(--ink); }
+.card-own { border-color: var(--ink); color: var(--text); }
 .card-ok { border-color: var(--amber); background: var(--amber-soft); color: var(--ink); }
 .card-bad { border-color: var(--risk); background: var(--risk-soft); color: var(--risk); font-weight: 600; }
 .card-bad .card-icon, .card-bad .badge { background: var(--risk); }
