@@ -13,6 +13,7 @@
   const stage = $('.scene');
   const cardLayer = $('.cards');
   const switchButton = $('.gov-switch');
+  const caption = $('.gov-caption');
   const recordList = $('[data-record]');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -42,6 +43,24 @@
   const READERS = [0, 1];
   const APPROVERS = [2, 3];
 
+  /* The story, laid over the scene one caption at a time. `time` is how long a caption stays;
+     a chapter without one waits for the button. `says` puts a speech bubble over
+     a person, by their place in NAMES. */
+  const HEY = 'Hey, let\u2019s use AI!';
+  const STORY = [
+    { text: 'Everyone wants to figure out AI.', time: 4.5, says: { 0: HEY, 1: HEY, 2: HEY, 3: HEY } },
+    { text: 'Your team uses some systems, some of which may not be approved, efficient, or accurate.', time: 6.5 },
+    { text: 'Without collaborating or approvals, an unorganized system like this leaks data and introduces potential error.', time: 7 },
+    { text: 'Fix it with Fyder.', button: 'IMPLEMENT FYDER' },
+    { text: 'Now the team can assign AI to do work in a secure environment.', time: 8.5 },
+    { text: 'All decisions are still checked and initiated by people.', time: 9 },
+    { text: 'They can work on projects that busy work was preventing.', time: 4.5 },
+    { text: 'They can work on projects that busy work was preventing.', time: 5, says: { 0: 'What if we do this?', 1: 'Ooh, I have an idea!' } },
+    { text: 'The future of work with AI is bright!', button: 'See it without Fyder' },
+  ];
+  const FIX = 3;             // the chapter that waits for a click on the button
+  const WITH_FYDER = 4;      // the chapter the button leads to
+
   const STATUS = {
     before: 'Illustration: work piles up faster than the team can finish it. Some people paste company data into unapproved AI tools, the data leaks, and some finished work has errors. Nobody has time for bigger work, such as a strategy session or revising policies.',
     after: 'Illustration, with Fyder: the team takes in more work. Fyder reads the sources, drafts and checks each piece inside your network, in a locked FedRAMP IL5 environment. One person reads it, another approves it, and every step is recorded. Work finishes faster and errors are caught in review. With the time freed up, each person also does bigger work of their own that takes days, such as a strategy session, revising policies or discussing a contract.',
@@ -52,6 +71,8 @@
   let moving = [];           // every card and data chip on screen
   let box;                   // measured positions
   let visible = true;
+  let chapter = 0;
+  let chapterClock = 0;
 
   /* Layout ----------------------------------------------------------------- */
   function measure() {
@@ -207,6 +228,39 @@
       move(card, ['desk', p, 0], travel);
       settle(waiting, 'work');
     });
+  }
+
+  /* The story -------------------------------------------------------------- */
+  const bubbles = $$('.person').map((el) => {
+    const bubble = document.createElement('span');
+    bubble.className = 'bubble';
+    el.append(bubble);
+    return bubble;
+  });
+  function tell(text) {
+    if (caption.textContent === text) return;
+    const line = document.createElement('span');
+    line.textContent = text;
+    caption.replaceChildren(line);
+  }
+
+  function setChapter(next) {
+    chapter = next;
+    chapterClock = 0;
+    const { text, button, says = {} } = STORY[chapter];
+    scene.dataset.chapter = chapter;
+    scene.classList.toggle('has-button', Boolean(button));
+    if (button) switchButton.textContent = button;
+    tell(text);
+    bubbles.forEach((bubble, p) => {
+      if (says[p]) bubble.textContent = says[p];
+      bubble.classList.toggle('is-on', Boolean(says[p]));
+    });
+  }
+
+  function tellStory(dt) {
+    chapterClock += dt;
+    if (chapterClock >= (STORY[chapter].time || Infinity)) setChapter(chapter + 1);
   }
 
   /* Without governance ----------------------------------------------------- */
@@ -439,6 +493,13 @@
     run(WARM_UP);
   }
 
+  function tellAll() {
+    const before = mode === 'before';
+    const part = before ? STORY.slice(0, FIX + 1) : STORY.slice(WITH_FYDER);
+    setChapter(before ? FIX : STORY.length - 1);
+    tell([...new Set(part.map(({ text }) => text))].join(' '));
+  }
+
   /* A still has nothing in mid-air */
   function still() {
     run(mode === 'before' ? 6 : 36);
@@ -449,7 +510,9 @@
   function setMode(next) {
     mode = next;
     scene.dataset.mode = next;
-    switchButton.textContent = next === 'before' ? 'IMPLEMENT FYDER' : 'See it without Fyder';
+    setChapter(next === 'before' ? 0 : WITH_FYDER);
+    // A still can't act the story out, so its caption tells that half in full
+    if (reducedMotion.matches) tellAll();
     if (next === 'before') {
       reset();
     } else {
@@ -470,13 +533,16 @@
   switchButton.addEventListener('click', () => {
     setMode(mode === 'before' ? 'after' : 'before');
     document.getElementById('gov-status').textContent = STATUS[mode];
+    caption.focus({ preventScroll: true });   // the button is about to hide
   });
 
   let frame = 0;
   let last = 0;
   function tick(now) {
     frame = 0;
-    step(Math.min(0.05, (now - last) / 1000));
+    const dt = Math.min(0.05, (now - last) / 1000);
+    tellStory(dt);
+    step(dt);
     last = now;
     draw();
     wake();
@@ -493,7 +559,7 @@
 
   new ResizeObserver(() => { measure(); draw(); }).observe(stage);
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; wake(); }).observe(stage);
-  reducedMotion.addEventListener('change', () => { if (reducedMotion.matches) still(); else wake(); });
+  reducedMotion.addEventListener('change', () => { if (reducedMotion.matches) { tellAll(); still(); } else wake(); });
 
   /* The hero now sits below this scene, so its entrance waits until it is seen */
   const hero = document.querySelector('.hero');
