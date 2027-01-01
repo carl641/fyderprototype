@@ -127,19 +127,55 @@ img { display: block; width: auto; }
 .gov, .flow { --card-w: 146px; --card-h: 42px; --focus-h: 70px; }
 .gov { padding: 40px 0 72px; }
 .gov .wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 30px; }
-.gov-title { font-size: min(6.1vw, 88px); line-height: 1.04; }
+.gov-title { grid-area: 1 / 1; font-size: min(6.1vw, 88px); line-height: 1.04; }
 .gov-title > .swap { display: grid; }
 .gov-line { display: block; }
 .gov-bad { color: var(--risk); }
 .gov-good { color: var(--amber); }
 
 /* The story, laid over the foot of the scene. It stays in view while the page scrolls past. */
-.gov-story { position: sticky; bottom: 16px; z-index: 4; order: 3; justify-self: center; display: flex; align-items: center; gap: 24px; max-width: min(900px, 100%); margin-top: -62px; padding: 16px 24px; border: 1.5px solid var(--ink); border-radius: 16px; background: var(--surface); box-shadow: 0 10px 34px rgba(20,23,26,.28); }
+.gov-story { position: sticky; bottom: 16px; z-index: 4; grid-area: 3 / 1; justify-self: center; display: flex; align-items: center; gap: 24px; max-width: min(900px, 100%); margin-top: -62px; padding: 16px 24px; border: 1.5px solid var(--ink); border-radius: 16px; background: var(--surface); box-shadow: 0 10px 34px rgba(20,23,26,.28); }
+.gov-story:focus { outline: none; }
+.gov:not(.is-told) .gov-story { visibility: hidden; }
 .gov-caption { max-width: 640px; text-align: center; font-size: 22px; font-weight: 700; line-height: 1.25; text-wrap: balance; }
-.gov-caption:focus { outline: none; }
-.gov-caption > span { display: block; }
+.gov-caption .is-untyped { opacity: 0; }
+.gov-caption i { position: absolute; width: 3px; height: 1.15em; margin-left: 2px; background: var(--amber); }
+.gov:not(.is-paused) .gov-caption i { display: none; }
 .gov-controls { flex: none; }
 .gov:not(.has-button) .gov-controls { display: none; }
+
+/* Grey and still until Play is pressed, and again while each line is spoken */
+.gov .scene, .gov-start { grid-area: 2 / 1; }
+.gov .scene { transition: filter .5s, opacity .5s; }
+.gov.is-paused .scene { filter: grayscale(1); opacity: .42; }
+.gov-start { display: none; justify-items: center; align-items: start; }
+.gov.is-ready .gov-start { display: grid; }
+.gov-play { position: relative; z-index: 4; display: grid; justify-items: center; gap: 12px; margin-top: 185px; padding: 0; border: 0; background: none; color: var(--ink); font: 700 17px/22px 'Barlow', system-ui, sans-serif; cursor: pointer; }
+.gov-play svg { width: 112px; height: 112px; padding: 26px; border-radius: 50%; background: var(--amber); fill: var(--ink); box-shadow: 0 12px 36px rgba(20,23,26,.3); transition: transform .2s; }
+.gov-play span { padding: 5px 14px; border-radius: 16px; background: var(--surface); box-shadow: 0 2px 10px rgba(20,23,26,.18); }
+.gov-play:hover svg { transform: scale(1.07); }
+.gov-play:focus-visible { outline: 3px solid var(--ink); outline-offset: 8px; border-radius: 24px; }
+
+/* What blinks while the scene shows the line that was just spoken */
+.gov { --point: 0 0 0 4px var(--risk), 0 0 26px 4px rgba(179,38,30,.45); }
+.gov[data-mode="after"] { --point: 0 0 0 4px var(--amber), 0 0 26px 4px rgba(224,148,10,.55); }
+.gov[data-show="1"] :is(.person-ai, .ai-shadow),
+.gov[data-show="2"] :is(.ai-shadow .ai-tray, .ai-shadow .ai-count em, [data-count="done"] em),
+.gov[data-show="4"] .ai::after,
+.gov[data-show="5"] .slot-review,
+.gov[data-show="6"] .slot-focus { border-radius: 10px; box-shadow: var(--point); }
+.scene em { --point: 0 0 0 3px #fff, 0 0 0 5px var(--risk); }
+.gov[data-show="4"] .ai::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .gov[data-show="1"] :is(.person-ai, .ai-shadow),
+  .gov[data-show="2"] :is(.ai-shadow .ai-tray, .ai-shadow .ai-count em, [data-count="done"] em),
+  .gov[data-show="4"] .ai::after,
+  .gov[data-show="5"] .slot-review,
+  .gov[data-show="6"] .slot-focus { animation: point .9s ease-in-out infinite alternate; }
+  .gov[data-show="7"] .gov-good { animation: glow .9s ease-in-out 6 alternate; }
+}
+@keyframes point { from { box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent; } to { box-shadow: var(--point); } }
+@keyframes glow { to { text-shadow: 0 0 28px rgba(224,148,10,.75); } }
 
 /* Speech bubbles over the people */
 .person { position: relative; }
@@ -148,17 +184,15 @@ img { display: block; width: auto; }
 .bubble.is-on { opacity: 1; transform: none; transition: opacity .2s, transform .45s cubic-bezier(.3,1.6,.5,1); }
 /* The heading steps aside while the bubbles are over it */
 .zone-team .zone-head { transition: opacity .3s; }
-.gov[data-chapter="0"] .zone-team .zone-head, .gov[data-chapter="7"] .zone-team .zone-head { opacity: 0; }
-.gov[data-chapter="0"] .person:nth-child(2) .bubble { transition-delay: .5s; }
-.gov[data-chapter="0"] .person:nth-child(3) .bubble { transition-delay: 1s; }
-.gov[data-chapter="0"] .person:nth-child(4) .bubble { transition-delay: 1.5s; }
-.gov[data-chapter="7"] .person:nth-child(2) .bubble { transition-delay: 1.6s; }
+.gov[data-show="0"] .zone-team .zone-head, .gov[data-show="6"] .zone-team .zone-head { opacity: 0; }
+.gov[data-show="0"] .person:nth-child(2) .bubble { transition-delay: .5s; }
+.gov[data-show="0"] .person:nth-child(3) .bubble { transition-delay: 1s; }
+.gov[data-show="0"] .person:nth-child(4) .bubble { transition-delay: 1.5s; }
+.gov[data-show="6"] .person:nth-child(2) .bubble { transition-delay: 1.6s; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .gov-caption > span { animation: caption-in .5s cubic-bezier(.2,.7,.2,1) both; }
   .gov.has-button .gov-controls { animation: pop .55s cubic-bezier(.3,1.6,.5,1) both; }
 }
-@keyframes caption-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes pop { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
 
 /* Both wordings share one cell, so nothing moves when they swap */

@@ -77,10 +77,11 @@
           <span class="gov-line">AI is an <span class="swap"><span class="is-before gov-bad">Untrackable Liability</span><span class="is-after gov-good">Invaluable Asset</span></span></span>
         </h2>
         <!-- The story's words and timing are in js/governance.js -->
-        <div class="gov-story">
-          <p class="gov-caption" aria-live="polite" tabindex="-1">Everyone wants to figure out AI.</p>
+        <div class="gov-story" tabindex="-1">
+          <p class="gov-caption" aria-hidden="true"></p>
           <div class="gov-controls"><button class="btn gov-switch" type="button">IMPLEMENT FYDER</button></div>
         </div>
+        <p class="visually-hidden" aria-live="polite" id="gov-line"></p>
         <p class="visually-hidden" id="gov-status">Illustration: work piles up faster than the team can finish it. Some people paste company data into unapproved AI tools, the data leaks, and some finished work has errors. Nobody has time for bigger work, such as a strategy session or revising policies.</p>
 
         <div class="scene" aria-hidden="true">
@@ -157,6 +158,9 @@
           </div>
 
           <div class="cards"></div>
+        </div>
+        <div class="gov-start">
+          <button class="gov-play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg><span>Play with sound</span></button>
         </div>
       </div>
     </section>

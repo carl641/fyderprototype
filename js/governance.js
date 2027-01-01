@@ -12,6 +12,7 @@
 
   const stage = $('.scene');
   const cardLayer = $('.cards');
+  const playButton = $('.gov-play');
   const switchButton = $('.gov-switch');
   const caption = $('.gov-caption');
   const recordList = $('[data-record]');
@@ -43,23 +44,26 @@
   const READERS = [0, 1];
   const APPROVERS = [2, 3];
 
-  /* The story, laid over the scene one caption at a time. `time` is how long a caption stays;
-     a chapter without one waits for the button. `says` puts a speech bubble over
-     a person, by their place in NAMES. */
+  /* The story, laid over the scene one line at a time. For each line the scene
+     freezes and turns grey while the words are spoken and typed. Then it runs for
+     `show` seconds, with the point being made blinking (see data-show in the CSS).
+     A line without `show` waits for its button.
+       at      when each word is spoken, in seconds
+       length  when the speaking ends
+       lead    seconds the scene runs before the line starts
+       says    speech bubbles, by a person's place in NAMES */
   const HEY = 'Hey, let\u2019s use AI!';
   const STORY = [
-    { text: 'Everyone wants to figure out AI.', time: 4.5, says: { 0: HEY, 1: HEY, 2: HEY, 3: HEY } },
-    { text: 'Your team uses some systems, some of which may not be approved, efficient, or accurate.', time: 6.5 },
-    { text: 'Without collaborating or approvals, an unorganized system like this leaks data and introduces potential error.', time: 7 },
-    { text: 'Fix it with Fyder.', button: 'IMPLEMENT FYDER' },
-    { text: 'Now the team can assign AI to do work in a secure environment.', time: 8.5 },
-    { text: 'All decisions are still checked and initiated by people.', time: 9 },
-    { text: 'They can work on projects that busy work was preventing.', time: 4.5 },
-    { text: 'They can work on projects that busy work was preventing.', time: 5, says: { 0: 'What if we do this?', 1: 'Ooh, I have an idea!' } },
-    { text: 'The future of work with AI is bright!', button: 'See it without Fyder' },
+    { voice: '1-figure-out-ai', text: 'Everyone wants to figure out AI.', at: [0, 0.5, 0.71, 0.8, 1.13, 1.34], length: 1.9, show: 3.5, says: { 0: HEY, 1: HEY, 2: HEY, 3: HEY } },
+    { voice: '2-unapproved-systems', text: 'Your team uses some systems, some of which may not be approved, efficient, or accurate.', at: [0, 0.22, 0.55, 0.89, 1.08, 1.89, 2.11, 2.2, 2.42, 2.59, 2.78, 2.91, 3.66, 4.3, 4.48], length: 5, show: 4 },
+    { voice: '3-leaks-and-errors', text: 'Without collaborating or approvals, an unorganized system like this leaks data and introduces potential error.', at: [0.1, 0.41, 1.15, 1.35, 2.27, 2.42, 3.15, 3.49, 3.73, 4.26, 4.63, 5.12, 5.27, 5.86, 6.38], length: 6.9, show: 5 },
+    { voice: '4-fix-it', text: 'Fix it with Fyder. Click the button.', at: [0, 0.3, 0.38, 0.56, 1.21, 1.48, 1.57], length: 2, button: 'IMPLEMENT FYDER' },
+    { voice: '5-secure-environment', text: 'Now the team can assign AI to do work in a secure environment.', at: [0.08, 0.24, 0.33, 0.6, 0.74, 1.14, 1.59, 1.72, 1.84, 2.14, 2.23, 2.26, 2.71], length: 3.4, lead: 1.6, show: 6 },
+    { voice: '6-checked-by-people', text: 'All decisions are still checked and initiated by people.', at: [0, 0.23, 0.78, 0.88, 1.24, 1.67, 1.8, 2.42, 2.57], length: 3.1, show: 8 },
+    { voice: '7-projects', text: 'They can work on projects that busy work was preventing.', at: [0, 0.21, 0.35, 0.61, 0.76, 1.33, 1.56, 1.88, 2.17, 2.31], length: 3, show: 6.5, says: { 0: 'What if we do this?', 1: 'Ooh, I have an idea!' } },
+    { voice: '8-bright-future', text: 'The future of work with AI is bright!', at: [0, 0.16, 0.6, 0.72, 0.95, 1.15, 1.47, 1.67], length: 2.4, button: 'See it without Fyder' },
   ];
-  const FIX = 3;             // the chapter that waits for a click on the button
-  const WITH_FYDER = 4;      // the chapter the button leads to
+  const WITH_FYDER = 4;      // the line the button leads to
 
   const STATUS = {
     before: 'Illustration: work piles up faster than the team can finish it. Some people paste company data into unapproved AI tools, the data leaks, and some finished work has errors. Nobody has time for bigger work, such as a strategy session or revising policies.',
@@ -72,6 +76,7 @@
   let box;                   // measured positions
   let visible = true;
   let chapter = 0;
+  let phase = 'ready';       // ready, lead, speak or show
   let chapterClock = 0;
 
   /* Layout ----------------------------------------------------------------- */
@@ -237,30 +242,110 @@
     el.append(bubble);
     return bubble;
   });
-  function tell(text) {
-    if (caption.textContent === text) return;
-    const line = document.createElement('span');
-    line.textContent = text;
-    caption.replaceChildren(line);
-  }
+  /* One player for every line: phones only let a player that was started by a tap
+     keep starting on its own */
+  const voice = new Audio();
+  const recording = (line) => `assets/voice/${line.voice}.mp3`;
+  let silent = false;        // no sound for this line, so time it by the clock
+  let stuck = 0;
+  let heard = 0;
 
-  function setChapter(next) {
-    chapter = next;
-    chapterClock = 0;
-    const { text, button, says = {} } = STORY[chapter];
-    scene.dataset.chapter = chapter;
-    scene.classList.toggle('has-button', Boolean(button));
-    if (button) switchButton.textContent = button;
-    tell(text);
-    bubbles.forEach((bubble, p) => {
-      if (says[p]) bubble.textContent = says[p];
-      bubble.classList.toggle('is-on', Boolean(says[p]));
+  function playVoice() {
+    const line = chapter;
+    voice.play().catch((error) => {
+      if (error.name !== 'AbortError' && line === chapter) silent = true;
     });
   }
 
+  function setPhase(next) {
+    phase = next;
+    chapterClock = 0;
+    const line = STORY[chapter];
+    const showing = phase === 'show';
+    scene.classList.toggle('is-ready', phase === 'ready');
+    scene.classList.toggle('is-paused', phase === 'ready' || phase === 'speak');
+    scene.classList.toggle('is-told', phase === 'speak' || showing);
+    scene.classList.toggle('has-button', showing && Boolean(line.button));
+    scene.dataset.show = showing ? chapter : '';
+    if (line.button) switchButton.textContent = line.button;
+    bubbles.forEach((bubble, p) => {
+      const words = showing && line.says && line.says[p];
+      if (words) bubble.textContent = words;
+      bubble.classList.toggle('is-on', Boolean(words));
+    });
+  }
+
+  function startLine(next) {
+    chapter = next;
+    setPhase('lead');
+    if (!STORY[chapter].lead) speak();
+  }
+
+  function speak() {
+    const line = STORY[chapter];
+    setPhase('speak');
+    silent = false;
+    stuck = 0;
+    heard = 0;
+    typed = -1;
+    type(reducedMotion.matches ? Infinity : 0);
+    document.getElementById('gov-line').textContent = line.text;
+    voice.src = recording(line);
+    playVoice();
+  }
+
+  /* How far into the line the voice is. If it can't play, the clock takes over. */
+  function spokenTime(dt) {
+    if (silent) return chapterClock;
+    if (voice.ended) return Infinity;
+    const t = voice.currentTime;
+    stuck = t === heard ? stuck + dt : 0;
+    heard = t;
+    if (voice.error || stuck > 2.5) {
+      silent = true;
+      voice.pause();
+      chapterClock = t;
+    }
+    return t;
+  }
+
+  /* Types up to the word being spoken. The rest is there but clear, so the box
+     has its full size from the start and no word jumps to the next row. */
+  const shown = document.createElement('span');
+  const caret = document.createElement('i');
+  const rest = document.createElement('span');
+  rest.className = 'is-untyped';
+  caption.append(shown, caret, rest);
+  let typed = -1;
+
+  function type(t) {
+    const { text, at, length } = STORY[chapter];
+    let count = 0;
+    text.split(' ').forEach((word, i) => {
+      const letters = word.length + 1;
+      const pace = Math.min(0.09, ((at[i + 1] || length) - at[i]) / letters);
+      count += Math.max(0, Math.min(letters, Math.floor((t - at[i]) / pace)));
+    });
+    if (count === typed) return;
+    typed = count;
+    shown.textContent = text.slice(0, count);
+    rest.textContent = text.slice(count);
+  }
+
   function tellStory(dt) {
+    const { lead, length, show } = STORY[chapter];
     chapterClock += dt;
-    if (chapterClock >= (STORY[chapter].time || Infinity)) setChapter(chapter + 1);
+    if (phase === 'lead' && chapterClock >= lead) {
+      speak();
+    } else if (phase === 'speak') {
+      const t = spokenTime(dt);
+      if (!reducedMotion.matches) type(t);
+      if (t < length) return;
+      type(Infinity);
+      setPhase('show');
+    } else if (phase === 'show' && show && chapterClock >= show) {
+      startLine(chapter + 1);
+    }
   }
 
   /* Without governance ----------------------------------------------------- */
@@ -493,13 +578,6 @@
     run(WARM_UP);
   }
 
-  function tellAll() {
-    const before = mode === 'before';
-    const part = before ? STORY.slice(0, FIX + 1) : STORY.slice(WITH_FYDER);
-    setChapter(before ? FIX : STORY.length - 1);
-    tell([...new Set(part.map(({ text }) => text))].join(' '));
-  }
-
   /* A still has nothing in mid-air */
   function still() {
     run(mode === 'before' ? 6 : 36);
@@ -510,9 +588,6 @@
   function setMode(next) {
     mode = next;
     scene.dataset.mode = next;
-    setChapter(next === 'before' ? 0 : WITH_FYDER);
-    // A still can't act the story out, so its caption tells that half in full
-    if (reducedMotion.matches) tellAll();
     if (next === 'before') {
       reset();
     } else {
@@ -533,33 +608,54 @@
   switchButton.addEventListener('click', () => {
     setMode(mode === 'before' ? 'after' : 'before');
     document.getElementById('gov-status').textContent = STATUS[mode];
-    caption.focus({ preventScroll: true });   // the button is about to hide
+    tellFrom(mode === 'before' ? 0 : WITH_FYDER);
   });
+
+  playButton.addEventListener('click', () => {
+    tellFrom(0);
+    // Fetch the other recordings now, so each is ready when its line comes up
+    STORY.slice(1).forEach((line) => fetch(recording(line)).catch(() => {}));
+  });
+
+  function tellFrom(line) {
+    startLine(line);
+    $('.gov-story').focus({ preventScroll: true });   // the button that was clicked is gone
+    wake();
+  }
 
   let frame = 0;
   let last = 0;
   function tick(now) {
     frame = 0;
     const dt = Math.min(0.05, (now - last) / 1000);
-    tellStory(dt);
-    step(dt);
     last = now;
-    draw();
+    tellStory(dt);
+    if ((phase === 'lead' || phase === 'show') && !reducedMotion.matches) {
+      step(dt);
+      draw();
+    }
     wake();
   }
   function wake() {
-    if (frame || !visible || reducedMotion.matches) return;
+    if (frame || !visible || phase === 'ready') return;
     if (performance.now() - last > 200) last = performance.now();
     frame = requestAnimationFrame(tick);
   }
 
   measure();
   setMode('before');
-  wake();
+  setPhase('ready');
+
+  /* The voice waits while the scene is out of sight */
+  function checkVoice() {
+    if (!visible || document.hidden) voice.pause();
+    else if (phase === 'speak' && !silent && !voice.ended) playVoice();
+  }
+  document.addEventListener('visibilitychange', checkVoice);
 
   new ResizeObserver(() => { measure(); draw(); }).observe(stage);
-  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; wake(); }).observe(stage);
-  reducedMotion.addEventListener('change', () => { if (reducedMotion.matches) { tellAll(); still(); } else wake(); });
+  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; checkVoice(); wake(); }).observe(stage);
+  reducedMotion.addEventListener('change', () => { if (reducedMotion.matches) still(); });
 
   /* The hero now sits below this scene, so its entrance waits until it is seen */
   const hero = document.querySelector('.hero');
