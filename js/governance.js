@@ -19,7 +19,7 @@
 
   /* Settings. Times are in seconds. ---------------------------------------- */
   const BEFORE = { arrival: 1.6, travel: 0.9, byHand: 11, withAI: 6.5, pasteAt: 1.2 };
-  const AFTER = { arrival: 0.85, travel: 0.45, intake: 0.3, prepare: 0.7, review: 0.8, sendBackEvery: 6, perDay: 3.6 };
+  const AFTER = { arrival: 1.95, travel: 1, intake: 0.8, prepare: 2.2, review: 2.2, sendBackEvery: 6, perDay: 6 };
   const WARM_UP = 11;        // the scene is already busy when it first appears
   const MAX_WAITING = 40;
 
@@ -443,7 +443,7 @@
 
   /* A still has nothing in mid-air */
   function still() {
-    run(mode === 'before' ? 6 : 16);
+    run(mode === 'before' ? 6 : 36);
     moving.forEach((item) => { item.elapsed = item.travel; });
     draw();
   }
