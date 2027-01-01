@@ -127,11 +127,12 @@ img { display: block; width: auto; }
 .gov, .flow { --card-w: 146px; --card-h: 42px; }
 .gov { padding: 40px 0 72px; }
 .gov .wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 30px 32px; align-items: end; }
-.gov-title { font-size: clamp(32px, 4.5vw, 58px); line-height: 1.04; }
+/* The title takes the full width. The buttons share its row, beside the shorter first line. */
+.gov-title { grid-area: 1 / 1 / 2 / -1; font-size: min(6.1vw, 88px); line-height: 1.04; }
 .gov-title > .swap { display: grid; }
 .gov-line { display: block; }
 .gov-bad { color: var(--risk); }
-.gov-controls { display: flex; gap: 10px; padding-bottom: 4px; }
+.gov-controls { grid-area: 1 / 2; align-self: start; z-index: 1; display: flex; gap: 10px; padding-top: max(0px, calc(min(6.1vw, 88px) * .52 - 24px)); }
 .gov .scene { grid-column: 1 / -1; }
 
 /* Both wordings share one cell, so nothing moves when they swap */
@@ -268,13 +269,19 @@ button.btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
   .ai-tray > div { height: 26px; }
   .ai-tray ol { height: 60px; }
 }
+@media (max-width: 900px) {
+  .gov .wrap { grid-template-columns: minmax(0, 1fr); }
+  .gov-title, .gov-controls { grid-area: auto; }
+  .gov-title { font-size: min(56px, 7.2vw); }
+  .gov-controls { padding: 0; }
+}
 @media (max-width: 760px) {
   .gov, .flow { --card-w: min(146px, calc(50vw - 47px)); --card-h: 38px; }
   .gov { padding: 28px 0 40px; }
-  .gov .wrap { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .gov-title { font-size: min(36px, 9vw); }
+  .gov .wrap { gap: 24px; }
+  .gov-title { font-size: min(56px, 9.8vw); }
   .scene { gap: 16px 8px; padding: 18px 10px 10px; }
-  .gov-controls { position: sticky; bottom: 12px; z-index: 3; order: 3; padding: 0; }
+  .gov-controls { position: sticky; bottom: 12px; z-index: 3; order: 3; }
   .gov-controls .btn { box-shadow: 0 0 0 1px var(--line-strong), 0 6px 20px rgba(20,23,26,.22); }
   .gov-switch { flex: 1; min-width: 0; }
   .zone-done { justify-self: stretch; width: auto; }
@@ -304,8 +311,6 @@ button.btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 /* 7. Hero ----------------------------------------------------------------- */
 .hero { padding: 96px 0 110px; }
 .hero-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 24px; }
-.hero-tag { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); padding: 6px 14px; font-size: 13px; font-weight: 600; color: var(--text); }
-.hero-tag span { color: var(--amber-text); }
 .hero h1 { max-width: 1000px; font-size: clamp(min(56px, 13.8vw), 7.4vw, 104px); line-height: .98; }
 .hero-lead { max-width: 700px; font-size: 21px; line-height: 1.5; color: var(--text); }
 .hero-audience { max-width: 640px; font-size: 15px; line-height: 1.55; color: var(--muted); }
