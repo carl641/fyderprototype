@@ -126,15 +126,40 @@ img { display: block; width: auto; }
    placed by js/governance.js, which measures the slots and piles laid out here. */
 .gov, .flow { --card-w: 146px; --card-h: 42px; --focus-h: 70px; }
 .gov { padding: 40px 0 72px; }
-.gov .wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 30px 32px; align-items: end; }
-/* The title takes the full width. The buttons share its row, beside the shorter first line. */
-.gov-title { grid-area: 1 / 1 / 2 / -1; font-size: min(6.1vw, 88px); line-height: 1.04; }
+.gov .wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 30px; }
+.gov-title { font-size: min(6.1vw, 88px); line-height: 1.04; }
 .gov-title > .swap { display: grid; }
 .gov-line { display: block; }
 .gov-bad { color: var(--risk); }
 .gov-good { color: var(--amber); }
-.gov-controls { grid-area: 1 / 2; align-self: start; z-index: 1; display: flex; gap: 10px; padding-top: max(0px, calc(min(6.1vw, 88px) * .52 - 24px)); }
-.gov .scene { grid-column: 1 / -1; }
+
+/* The story, laid over the foot of the scene. It stays in view while the page scrolls past. */
+.gov-story { position: sticky; bottom: 16px; z-index: 4; order: 3; justify-self: center; display: flex; align-items: center; gap: 24px; max-width: min(900px, 100%); margin-top: -62px; padding: 16px 24px; border: 1.5px solid var(--ink); border-radius: 16px; background: var(--surface); box-shadow: 0 10px 34px rgba(20,23,26,.28); }
+.gov-caption { max-width: 640px; text-align: center; font-size: 22px; font-weight: 700; line-height: 1.25; text-wrap: balance; }
+.gov-caption:focus { outline: none; }
+.gov-caption > span { display: block; }
+.gov-controls { flex: none; }
+.gov:not(.has-button) .gov-controls { display: none; }
+
+/* Speech bubbles over the people */
+.person { position: relative; }
+.bubble { position: absolute; z-index: 3; bottom: calc(100% + 3px); left: 4px; padding: 8px 12px; border-radius: 12px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 600; line-height: 18px; white-space: nowrap; opacity: 0; transform: scale(.4); transform-origin: 26px 100%; transition: opacity .2s, transform .2s; }
+.bubble::after { content: ''; position: absolute; top: 100%; left: 18px; border: solid transparent; border-width: 8px 7px 0; border-top-color: var(--ink); }
+.bubble.is-on { opacity: 1; transform: none; transition: opacity .2s, transform .45s cubic-bezier(.3,1.6,.5,1); }
+/* The heading steps aside while the bubbles are over it */
+.zone-team .zone-head { transition: opacity .3s; }
+.gov[data-chapter="0"] .zone-team .zone-head, .gov[data-chapter="7"] .zone-team .zone-head { opacity: 0; }
+.gov[data-chapter="0"] .person:nth-child(2) .bubble { transition-delay: .5s; }
+.gov[data-chapter="0"] .person:nth-child(3) .bubble { transition-delay: 1s; }
+.gov[data-chapter="0"] .person:nth-child(4) .bubble { transition-delay: 1.5s; }
+.gov[data-chapter="7"] .person:nth-child(2) .bubble { transition-delay: 1.6s; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .gov-caption > span { animation: caption-in .5s cubic-bezier(.2,.7,.2,1) both; }
+  .gov.has-button .gov-controls { animation: pop .55s cubic-bezier(.3,1.6,.5,1) both; }
+}
+@keyframes caption-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
 
 /* Both wordings share one cell, so nothing moves when they swap */
 .swap { display: inline-grid; }
@@ -162,6 +187,7 @@ button.btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .zone { position: relative; min-width: 0; }
 .zone-work { grid-area: work; }
 .zone-team { grid-area: team; }
+.zone-done .zone-head { gap: 6px; }
 .zone-done { grid-area: done; }
 .zone-head { display: flex; align-items: baseline; gap: 10px; min-height: 24px; margin-bottom: 12px; font-size: 13px; color: var(--text); white-space: nowrap; }
 .zone-head b { font-size: 20px; font-weight: 800; color: var(--ink); }
@@ -285,10 +311,8 @@ button.btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
   .ai-tray ol { height: 60px; }
 }
 @media (max-width: 900px) {
-  .gov .wrap { grid-template-columns: minmax(0, 1fr); }
-  .gov-title, .gov-controls { grid-area: auto; }
   .gov-title { font-size: min(56px, 7.2vw); }
-  .gov-controls { padding: 0; }
+  .gov-caption { font-size: 20px; }
 }
 @media (max-width: 760px) {
   .gov, .flow { --card-w: min(146px, calc(50vw - 47px)); --card-h: 38px; }
@@ -296,9 +320,10 @@ button.btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
   .gov { padding: 28px 0 40px; }
   .gov .wrap { gap: 24px; }
   .gov-title { font-size: min(56px, 9.8vw); }
-  .gov-controls { position: sticky; bottom: 12px; z-index: 3; order: 3; }
-  .gov-controls .btn { box-shadow: 0 0 0 1px var(--line-strong), 0 6px 20px rgba(20,23,26,.22); }
-  .gov-switch { flex: 1; min-width: 0; }
+  .gov-story { bottom: 12px; justify-self: stretch; flex-direction: column; align-items: stretch; gap: 12px; margin-top: -46px; padding: 14px; border-radius: 14px; }
+  .gov-caption { max-width: none; font-size: 18px; }
+  .gov-switch { width: 100%; }
+  .bubble { left: 0; padding: 7px 10px; font-size: 13px; }
   .zone-done { justify-self: stretch; width: auto; }
   .zone-head { flex-wrap: wrap; gap: 0 8px; margin-bottom: 8px; }
   .zone-work .zone-head > span, .zone-done .zone-head > span { flex-basis: 100%; min-height: 16px; }
