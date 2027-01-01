@@ -24,8 +24,17 @@
   const MAX_WAITING = 40;
 
   const TASKS = [['Hazard review', 'shield'], ['Budget', 'coins'], ['Proposal', 'doc'], ['Test plan', 'list'], ['Contract', 'pen'], ['Weekly report', 'chart'], ['Spec check', 'compare'], ['Risk memo', 'alert'], ['Training guide', 'book'], ['Site survey', 'pin']];
-  // Bigger work people do themselves, and how many days it takes
-  const FOCUS = [['Customer visit', 'people', 4], ['New strategy', 'compare', 5], ['Mentoring', 'chat', 3], ['Design study', 'pen', 4], ['Root cause', 'eye', 5], ['Team training', 'book', 3], ['Site walk', 'pin', 4]];
+  // Bigger work people do themselves: while it runs, once it is done, icon, days.
+  // The first four match the "No time" places in index.html, one per person.
+  const FOCUS = [
+    ['Strategy session', 'Strategy set', 'compare', 4],
+    ['Revising policies', 'Policies revised', 'pen', 5],
+    ['Discussing contract', 'Contract agreed', 'chat', 3],
+    ['Mentoring new hires', 'New hires ready', 'people', 4],
+    ['Meeting a customer', 'Customer met', 'people', 3],
+    ['Planning next year', 'Plan agreed', 'chart', 5],
+    ['Training the team', 'Team trained', 'book', 4],
+  ];
   const ERRORS = ['Wrong figures', 'Made-up source', 'Out of date', 'Missing section'];
   const DATA = [['Customer list', 'people'], ['Source code', 'code'], ['Contract', 'doc'], ['Staff records', 'list'], ['Budget file', 'coins']];
   const NAMES = ['M. Chen', 'A. Okafor', 'J. Rivera', 'S. Patel'];
@@ -35,8 +44,8 @@
   const APPROVERS = [2, 3];
 
   const STATUS = {
-    before: 'Illustration: work piles up faster than the team can finish it. Some people paste company data into unapproved AI tools, the data leaks, and some finished work has errors. Nobody has time for bigger work.',
-    after: 'Illustration, with Fyder: the team takes in more work. Fyder reads the sources, drafts and checks each piece inside your network. One person reads it, another approves it, and every step is recorded. Work finishes faster and errors are caught in review. With the time freed up, each person also does bigger work of their own that takes days, such as a customer visit, mentoring or a new strategy.',
+    before: 'Illustration: work piles up faster than the team can finish it. Some people paste company data into unapproved AI tools, the data leaks, and some finished work has errors. Nobody has time for bigger work, such as a strategy session or revising policies.',
+    after: 'Illustration, with Fyder: the team takes in more work. Fyder reads the sources, drafts and checks each piece inside your network. One person reads it, another approves it, and every step is recorded. Work finishes faster and errors are caught in review. With the time freed up, each person also does bigger work of their own that takes days, such as a strategy session, revising policies or discussing a contract.',
   };
 
   /* State ------------------------------------------------------------------ */
@@ -59,7 +68,8 @@
       cardHeight,
       work: rect($('[data-pile="work"]')),
       done: rect($('[data-pile="done"]')),
-      desks: $$('.person').map((el) => [...el.querySelectorAll('.slot')].map(rect)),
+      // Each desk: work in hand, review, then the person's own bigger work
+      desks: $$('.person').map((el) => [...el.querySelectorAll('.slot:not(.slot-focus)'), el.querySelector('.slot-focus')].map(rect)),
       stations: $$('.ai-fyder .ai-cell').map((el) => [...el.querySelectorAll('.slot')].map(rect)),
       tools: $$('[data-tool]').map(rect),
       tray: rect($('[data-tray]')),
@@ -144,7 +154,7 @@
 
   function makeCard([name, pictureName], details, from) {
     const card = add({ title: name, progress: 0, travel: 0.6, ...details }, 'card', from);
-    const title = document.createElement('b');
+    const title = card.heading = document.createElement('b');
     title.textContent = card.title;
     card.note = document.createElement('span');
     card.bar = document.createElement('i');
@@ -302,10 +312,10 @@
       if (!card) {
         person.focusIn -= dt;
         if (person.focusIn > 0) return;
-        const task = FOCUS[focusTurn++ % FOCUS.length];
+        const [doing, outcome, picture, days] = FOCUS[focusTurn++ % FOCUS.length];
         const place = box.desks[p][2];
-        person.focus = makeCard(task, { days: task[2], at: ['desk', p, 2] }, { x: place.x, y: place.y + 14, opacity: 0 });
-        label(person.focus, `Day 1 of ${task[2]}`, 'focus', 'pen');
+        person.focus = makeCard([doing, picture], { outcome, days, at: ['desk', p, 2] }, { x: place.x, y: place.y + 14, opacity: 0 });
+        label(person.focus, `Day 1 of ${days}`, 'focus', 'pen');
         return;
       }
       const finished = ready(card, dt, card.days * AFTER.perDay);
@@ -315,6 +325,7 @@
       if (!finished) return;
       person.focus = null;
       person.focusIn = 0.8;
+      card.heading.textContent = card.outcome;
       finish(card, `By ${NAMES[p]}`, 'own', 'check', BEFORE.travel);
     });
   }
