@@ -132,6 +132,7 @@ img { display: block; width: auto; }
 .gov-title > .swap { display: grid; }
 .gov-line { display: block; }
 .gov-bad { color: var(--risk); }
+.gov-good { color: var(--amber); }
 .gov-controls { grid-area: 1 / 2; align-self: start; z-index: 1; display: flex; gap: 10px; padding-top: max(0px, calc(min(6.1vw, 88px) * .52 - 24px)); }
 .gov .scene { grid-column: 1 / -1; }
 
