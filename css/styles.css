@@ -292,10 +292,10 @@ button.btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 }
 @media (max-width: 760px) {
   .gov, .flow { --card-w: min(146px, calc(50vw - 47px)); --card-h: 38px; }
+  .gov { --card-w: min(146px, calc(50vw - 54px)); }
   .gov { padding: 28px 0 40px; }
   .gov .wrap { gap: 24px; }
   .gov-title { font-size: min(56px, 9.8vw); }
-  .scene { gap: 16px 8px; padding: 18px 10px 10px; }
   .gov-controls { position: sticky; bottom: 12px; z-index: 3; order: 3; }
   .gov-controls .btn { box-shadow: 0 0 0 1px var(--line-strong), 0 6px 20px rgba(20,23,26,.22); }
   .gov-switch { flex: 1; min-width: 0; }
@@ -303,22 +303,38 @@ button.btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
   .zone-head { flex-wrap: wrap; gap: 0 8px; margin-bottom: 8px; }
   .zone-work .zone-head > span, .zone-done .zone-head > span { flex-basis: 100%; min-height: 16px; }
   .pile { height: 122px; }
-  .team { grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  /* Team on the left, AI on the right */
+  .scene { grid-template: "work done" auto "team ai" auto / minmax(0, 1fr) minmax(0, 1fr); gap: 18px 12px; padding: 18px 8px 8px; }
+  .zone-team .zone-head > .swap { flex-basis: 100%; min-height: 32px; white-space: normal; }
+  .team { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .person { padding: 8px 6px; }
   .face { width: 34px; height: 34px; }
-  .ai { margin-top: 14px; }
-  .ai-layer { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 10px; }
-  .ai-layer.ai-fyder { padding: 38px 12px 16px; }
-  .ai-fyder::before { inset: 16px 5px 5px; }
-  .ai-env { left: 12px; }
-  .ai-shadow .ai-cell { min-height: 52px; }
-  .ai-fyder .ai-cell { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; justify-items: center; }
-  .ai-fyder .ai-cell > b { grid-column: 1 / -1; justify-self: start; }
+
+  /* Before Fyder, the AI column is cut out of the network's corner */
+  .network { height: 100%; }
+  .ai { isolation: isolate; margin: 0; }
+  .ai::before { content: ''; position: absolute; z-index: -1; inset: -8px -8px -8px -7px; border: solid var(--ink); border-width: 1.5px 0 0 1.5px; border-top-left-radius: 12px; background: var(--page); transition: opacity .5s; }
+  .gov[data-mode="after"] .ai::before { opacity: 0; }
+
+  .ai-layer, .ai-layer.ai-fyder { grid-template: auto repeat(3, minmax(min-content, 1fr)) auto / minmax(0, 1fr); gap: 10px; padding: 12px 10px; }
+  .ai-layer.ai-fyder { grid-template-rows: auto auto repeat(3, minmax(min-content, 1fr)) auto; padding: 14px 10px; }
+  .ai-fyder::before { inset: 4px; }
+  .ai-env { position: static; align-items: flex-start; padding: 0; font-size: 14px; line-height: 17px; white-space: normal; }
+  .ai-name { flex-wrap: wrap; gap: 4px 10px; }
+  .ai-count { flex-basis: 100%; margin: 0; }
+  .ai-shadow .ai-cell { padding: 8px 4px; text-align: center; }
+  .ai-fyder .ai-cell { justify-content: center; padding: 8px 0; border-radius: 8px; background: rgba(255,255,255,.05); text-align: center; }
+  .ai-tray > div { height: 90px; }
+  .ai-tray ol { height: 126px; }
+  .ai-tray li { height: 42px; padding-top: 5px; line-height: 15px; }
+  .ai-tray li b { display: block; }
 }
 @media (max-width: 360px) {
   .person-head .face, .ai-shadow .ai-name > span:not(.ai-count) { display: none; }
   .gov-controls .btn { padding: 15px 12px; }
   .card-icon { width: 24px; }
+  .leak { width: 106px; }
   .card { grid-template-columns: 24px minmax(0, 1fr); column-gap: 5px; }
 }
 @media (prefers-reduced-motion: reduce) {
